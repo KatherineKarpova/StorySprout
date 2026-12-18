@@ -10,11 +10,13 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuthStatus } from 'deepspace'
 import { Sparkles } from 'lucide-react'
 import { Reader } from '@/components/story/Reader'
 import type { StoryRecord } from '@/story/catalog'
 
 export default function DemoPage() {
+  const { isSignedIn } = useAuthStatus()
   const [story, setStory] = useState<StoryRecord | null | 'missing'>(null)
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function DemoPage() {
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent px-5 py-1.5">
         <p className="text-[15px] font-semibold text-accent-foreground">
           <Sparkles className="mr-1.5 inline h-4 w-4" aria-hidden />
-          A sample story. Sign in to make your own about anything you like!
+          A sample story. {isSignedIn ? 'Make' : 'Sign in to make'} your own about anything you like!
         </p>
         <Link to="/new" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
           Make my story

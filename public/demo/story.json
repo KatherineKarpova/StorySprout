@@ -47,14 +47,51 @@
       "comprehension": [
         {
           "kind": "comprehension",
-          "prompt": "What did Pip say had fallen from the sky?",
-          "explanation": "Pip said, \"My star fell down from the sky,\" in the first part of the page.",
+          "skill": "recall",
+          "prompt": "What fell down from the sky?",
           "choices": [
-            "a rose",
+            "a silver wing",
             "a star",
-            "a cat"
+            "a rose"
           ],
-          "answerIndex": 1
+          "answerIndex": 1,
+          "explanation": "Pip said, \"My star fell down from the sky.\""
+        },
+        {
+          "kind": "comprehension",
+          "skill": "inference",
+          "prompt": "How does Pip feel about losing her star? How can you tell?",
+          "choices": [
+            "Sad, because of the way she talks about it",
+            "Angry, because she stomps her feet",
+            "Happy, because she laughs and dances"
+          ],
+          "answerIndex": 0,
+          "explanation": "The story says Pip spoke sadly when she told Lila about her star."
+        },
+        {
+          "kind": "comprehension",
+          "skill": "cause",
+          "prompt": "Why did Moss grow big and fluffy?",
+          "choices": [
+            "He ate a big dinner",
+            "He rolled in the wet grass",
+            "Pip sprinkled sparkle dust on him"
+          ],
+          "answerIndex": 2,
+          "explanation": "Pip sprinkled sparkle dust on Moss, and then he grew big and fluffy."
+        },
+        {
+          "kind": "comprehension",
+          "skill": "problem",
+          "prompt": "What would be a good way to get the star back up to the sky?",
+          "choices": [
+            "Hide it under the leaf again",
+            "Ride up high on Moss and carry it",
+            "Plant it next to the roses"
+          ],
+          "answerIndex": 1,
+          "explanation": "The sky is way up high, so the star needs someone to carry it there. Moss is big enough to ride now!"
         }
       ]
     },
@@ -93,19 +130,7 @@
         "answerIndex": 2,
         "audioPath": "/demo/phonics-1.mp3"
       },
-      "comprehension": [
-        {
-          "kind": "comprehension",
-          "prompt": "Which planet had shiny rings?",
-          "explanation": "Ahead, a big planet with shiny rings floated in the dark.",
-          "choices": [
-            "the moon",
-            "the ringed planet",
-            "a tiny rose"
-          ],
-          "answerIndex": 1
-        }
-      ]
+      "comprehension": []
     },
     {
       "pages": [
@@ -142,19 +167,7 @@
         "answerIndex": 0,
         "audioPath": "/demo/phonics-2.mp3"
       },
-      "comprehension": [
-        {
-          "kind": "comprehension",
-          "prompt": "Where did Pip lead Lila and Moss?",
-          "explanation": "Pip led Lila and Moss through a gate of twisting vines into the fairy garden.",
-          "choices": [
-            "into a fairy garden",
-            "to a sandy beach",
-            "up a snowy hill"
-          ],
-          "answerIndex": 0
-        }
-      ]
+      "comprehension": []
     },
     {
       "pages": [
@@ -187,14 +200,15 @@
       "comprehension": [
         {
           "kind": "comprehension",
-          "prompt": "What did Pip find between the rings?",
-          "explanation": "Pip spotted an empty gap between the rings.",
+          "skill": "inference",
+          "prompt": "Why does the star belong in the gap between the rings?",
           "choices": [
-            "a green frog",
-            "an empty gap",
-            "a big cake"
+            "The gap is the warmest spot in space",
+            "Moss wants to sleep there",
+            "The gap is the empty spot it fell from"
           ],
-          "answerIndex": 1
+          "answerIndex": 2,
+          "explanation": "Pip saw the empty gap and cheered, \"That is where my star belongs.\" When Lila put the star there, it sparkled into place."
         }
       ]
     },
@@ -229,14 +243,15 @@
       "comprehension": [
         {
           "kind": "comprehension",
-          "prompt": "What did Lila and Moss rest in?",
-          "explanation": "A soft crater made a perfect bed.",
+          "skill": "inference",
+          "prompt": "How can you tell that Lila was sleepy on the moon?",
           "choices": [
-            "a soft crater bed",
-            "a wooden boat",
-            "a pile of leaves"
+            "She yawned and rubbed her eyes",
+            "She bounced up high",
+            "She crunched the moon dust"
           ],
-          "answerIndex": 0
+          "answerIndex": 0,
+          "explanation": "Lila yawned and rubbed her eyes when she said, \"Let's rest here.\""
         }
       ]
     },
@@ -271,14 +286,15 @@
       "comprehension": [
         {
           "kind": "comprehension",
-          "prompt": "How did Lila get to the top of the sunflower?",
-          "explanation": "Lila grabbed the sunflower's thick green stem and began to climb.",
+          "skill": "inference",
+          "prompt": "How did the fairies feel when Lila got to the top? How can you tell?",
           "choices": [
-            "She climbed the stem",
-            "She rode a bird",
-            "She flew with wings"
+            "Scared, because they hid",
+            "Happy, because they cheered",
+            "Sleepy, because they yawned"
           ],
-          "answerIndex": 0
+          "answerIndex": 1,
+          "explanation": "Pip waved and the fairies cheered. People cheer when they are happy for someone."
         }
       ]
     },
@@ -312,14 +328,15 @@
       "comprehension": [
         {
           "kind": "comprehension",
-          "prompt": "What did the wise frog show Lila?",
-          "explanation": "Lila peeked in and saw stars shining in the water.",
+          "skill": "inference",
+          "prompt": "Why did the frog tell Lila to look down?",
           "choices": [
-            "stars in the pond",
-            "a big cake",
-            "a red kite"
+            "He dropped his lily pad",
+            "He wanted her to go swimming",
+            "He wanted her to see the stars in the water"
           ],
-          "answerIndex": 0
+          "answerIndex": 2,
+          "explanation": "When Lila peeked into the pond, she saw stars shining in the water."
         }
       ]
     }
