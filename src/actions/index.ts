@@ -4,7 +4,7 @@
  * `startStory` is the trust boundary for the paid pipeline: it validates the
  * request, enforces the per-reader daily cap and one-at-a-time rule, creates
  * the story row, and queues the `generate-story` job. The job (src/jobs.ts)
- * spends owner credits on Claude, Gemini and ElevenLabs, so nothing else may
+ * spends owner credits on Claude and Gemini, so nothing else may
  * enqueue it: AppJobRoom refuses every socket write (worker.ts).
  */
 
@@ -20,6 +20,7 @@ import {
   READER_PAID_DAILY_LIMIT,
   type CastMember,
   type StoryRecord,
+  type StoryType,
 } from '../story/catalog'
 import { createActionTools } from '../server/action-routes'
 import { generateStory, ownerOutKey } from '../jobs'
@@ -37,6 +38,8 @@ export interface GenerateStoryPayload {
   /** Verified caller id from the action context, never from request input. */
   userId: string
   grade: 1 | 2 | 3
+  /** Adventure or mystery (absent on jobs queued before this option: adventure). */
+  storyType?: StoryType
   interests: string[]
   custom: string[]
   /** Optional main characters (absent on jobs queued before this option). */
@@ -165,6 +168,7 @@ export const actions: Record<string, ActionHandler<Env>> = {
     const initial: StoryRecord = {
       title: '',
       grade: req.grade,
+      storyType: req.storyType,
       interests: [...req.interests, ...req.custom],
       status: 'queued',
       progressMessage: 'Getting the story ready…',
@@ -275,6 +279,7 @@ export const actions: Record<string, ActionHandler<Env>> = {
       storyId: story.recordId,
       userId,
       grade: (story.data.grade ?? 1) as 1 | 2 | 3,
+      storyType: story.data.storyType === 'mystery' ? 'mystery' : 'adventure',
       interests: interests.filter((i) => known.has(i)),
       custom: interests.filter((i) => !known.has(i)),
       cast: story.data.cast ?? [],

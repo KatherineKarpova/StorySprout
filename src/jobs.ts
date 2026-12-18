@@ -6,11 +6,15 @@
  *
  *   0. Picture library: a saved sheet with the same tree size and interests
  *      that this reader has not seen? Then reuse it and skip step 2.
- *   1. Claude writes the story tree + questions as JSON (fitting the reused
+ *   1. Claude writes the story tree + comprehension questions as JSON (an
+ *      adventure or a mystery with its fixed answer; fitting the reused
  *      pictures when there are some)           → record shows text (illustrating)
  *   2. Gemini paints every panel as one grid → R2 (and into the library
- *      when the topics are all catalog interests) → panels           (recording)
- *   3. Hope (ElevenLabs) says each node's phonics word → R2 → audio  (ready)
+ *      when the topics are all catalog interests) → panels           (ready)
+ *
+ * (A third step used to record each node's phonics word with Hope; phonics
+ * questions were replaced by comprehension questions, so it is gone. Tapped
+ * words are still read aloud through the `sayWord` action.)
  *
  * Each stage patches the story record, and RecordRoom pushes the patch to the
  * reader's open page over its WebSocket. Only step 1 is fatal: a story with
@@ -22,7 +26,7 @@ import type { ActionTools, Job, JobContext } from 'deepspace/worker'
 import type { Env } from '../worker'
 import { GENERATE_STORY_JOB, type GenerateStoryPayload } from './actions/index'
 import { createActionTools } from './server/action-routes'
-import type { ImageLayout, StoryNode, StoryRecord } from './story/catalog'
+import type { ImageLayout, StoryRecord } from './story/catalog'
 import {
   SYSTEM_PROMPT,
   buildUserPrompt,
@@ -34,7 +38,6 @@ import {
   type PanelScene,
   type StoryDraft,
 } from './story/prompts'
-import { recordSpeech } from './story/voice'
 
 /**
  * Claude Haiku 4.5. Haiku over Sonnet: Sonnet was ~60% of a story's cost.
@@ -96,13 +99,21 @@ const bandFor = (grade: number) => (grade === 1 ? 'tree3' : 'tree7')
 const shareable = (p: GenerateStoryPayload) =>
   p.custom.length === 0 && (p.cast?.length ?? 0) === 0 && p.interests.length > 0
 const interestsKey = (ids: string[]) => [...ids].sort().join('+')
+/**
+ * Library key for a story: mysteries keep their own sheets ("mystery:" in
+ * front), since a mystery written to fit adventure pictures, or the other
+ * way round, would not match them. Adventures keep the old key, so the
+ * sheets already in the library stay usable.
+ */
+const libraryKey = (p: GenerateStoryPayload) =>
+  (p.storyType === 'mystery' ? 'mystery:' : '') + interestsKey(p.interests)
 
 /** A saved sheet for the same tree and interests that this reader has not seen. */
 async function findLibrarySheet(tools: ActionTools, p: GenerateStoryPayload): Promise<LibraryRow | null> {
   if (!shareable(p)) return null
   const [lib, mine] = await Promise.all([
     tools.query('picture_library', {
-      where: { band: bandFor(p.grade), interestsKey: interestsKey(p.interests) },
+      where: { band: bandFor(p.grade), interestsKey: libraryKey(p) },
       limit: 50,
     }),
     tools.query('stories', { where: { createdBy: p.userId }, limit: 200 }),
@@ -191,7 +202,9 @@ export async function generateStory(p: GenerateStoryPayload, env: Env, run: Stor
   // a story whose words did not save must not go on to (paid) pictures.
   const saved = await patch({
     title: draft.title,
+    storyType: p.storyType ?? 'adventure',
     nodes: draft.nodes,
+    ...(draft.mystery ? { mystery: draft.mystery } : {}),
     imageLayout: draft.layout,
     imageAlts: draft.panels.map((pn) => pn.alt),
     // Kept so the owner can redraw the pictures at 2K later (redrawPictures).
@@ -200,14 +213,15 @@ export async function generateStory(p: GenerateStoryPayload, env: Env, run: Stor
     imagePaths: reused ? [reused.data.sheetPath] : [],
     libraryId: reused?.recordId ?? '',
     wordCount: draft.wordCount,
-    status: reused ? 'recording' : 'illustrating',
-    progressMessage: reused ? 'Recording the tricky words…' : 'Painting the pictures…',
+    // Reused pictures are already painted, so the story is ready to read.
+    status: reused ? 'ready' : 'illustrating',
+    progressMessage: reused ? '' : 'Painting the pictures…',
   })
   if (!saved) {
     await patch({ status: 'failed', progressMessage: '', error: 'The story could not be saved. Please try a new story.' })
     throw new Error('story text could not be saved')
   }
-  run.progress(0.4, reused ? 'recording' : 'illustrating')
+  run.progress(reused ? 1 : 0.4, reused ? 'ready' : 'illustrating')
 
   // ── 2. One grid image of every panel (a failure leaves none) ─────────────
   if (!reused) {
@@ -236,7 +250,7 @@ export async function generateStory(p: GenerateStoryPayload, env: Env, run: Stor
         })
         const entry = await tools.create('picture_library', {
           band: bandFor(p.grade),
-          interestsKey: interestsKey(p.interests),
+          interestsKey: libraryKey(p),
           layout: draft.layout,
           characters: draft.characters,
           panels: draft.panels,
@@ -260,32 +274,10 @@ export async function generateStory(p: GenerateStoryPayload, env: Env, run: Stor
       if (run.paidBy === 'owner' && OUT_OF_CREDITS.test(String(err))) await markOwnerOut(tools)
     }
     checkAlive()
-    await patch({ status: 'recording', progressMessage: 'Recording the tricky words…' })
-    run.progress(0.75, 'recording')
+    await patch({ status: 'ready', progressMessage: '' })
+    run.progress(1, 'ready')
   }
 
-  // ── 3. Hope says each node's phonics word ────────────────────────────────
-  const nodes: StoryNode[] = await Promise.all(
-    draft.nodes.map(async (node, i) => {
-      const word = node.phonics.word
-      try {
-        // Said twice with a pause: once to hear it, once to say it along.
-        const clip = await recordSpeech(tools, `${word}. ... ${word}.`)
-        const stored = await privateFiles.upload(clip, {
-          key: `stories/${p.storyId}/phonics-${i}.mp3`,
-          name: `${word}.mp3`,
-        })
-        return { ...node, phonics: { ...node.phonics, audioPath: stored.path } }
-      } catch (err) {
-        // The quiz falls back to the shared tapped-word cache (sayWord).
-        console.error(`[story ${p.storyId}] phonics audio ${i} failed: ${String(err)}`)
-        return node
-      }
-    }),
-  )
-
-  await patch({ nodes, status: 'ready', progressMessage: '' })
-  run.progress(1, 'ready')
   return { storyId: p.storyId, reusedPictures: !!reused }
 }
 
@@ -296,7 +288,7 @@ async function writeStory(
   existing?: ExistingPictures,
 ): Promise<StoryDraft> {
   const messages: { role: 'user' | 'assistant'; content: string }[] = [
-    { role: 'user', content: buildUserPrompt({ ...p, cast: p.cast ?? [] }, existing) },
+    { role: 'user', content: buildUserPrompt({ ...p, storyType: p.storyType ?? 'adventure', cast: p.cast ?? [] }, existing) },
   ]
   let lastError = ''
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -314,7 +306,7 @@ async function writeStory(
     }
     const text = replyText(r.data)
     try {
-      return parseStory(extractJson(text), p.grade, existing, p.cast ?? [])
+      return parseStory(extractJson(text), p.grade, existing, p.cast ?? [], p.storyType ?? 'adventure')
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err)
       // Logged so a recurring validation failure (each retry is a paid call)

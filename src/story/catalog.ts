@@ -82,12 +82,13 @@ export const MAX_INTERESTS = 3
 /** A main character the reader chose (optional): a name and who/what they are. */
 export interface CastMember {
   name: string
-  /** Looks and who they are, e.g. "a 7 year old girl with long blonde hair". May be empty. */
+  /** Looks and who they are, e.g. "a 7 year old girl with light Caucasian skin and long blonde hair". May be empty. */
   description: string
 }
 export const MAX_CAST = 3
 export const MAX_CAST_NAME = 24
-export const MAX_CAST_DESCRIPTION = 140
+/** Room for age, skin color, hair, glasses and clothes: the form asks for detail. */
+export const MAX_CAST_DESCRIPTION = 200
 export const MAX_CUSTOM_INTEREST_LENGTH = 60
 /** Stories each signed-in user may start per UTC day. Owner credits pay for them. */
 export const DAILY_STORY_LIMIT = 2
@@ -128,21 +129,44 @@ export function nodeCountFor(grade: number): 3 | 7 {
   return grade === 1 ? 3 : 7
 }
 
+/** 'recording' only appears on old stories (it was the phonics-audio step). */
 export type StoryStatus = 'queued' | 'writing' | 'illustrating' | 'recording' | 'ready' | 'failed'
 
+/** What kind of story the child picked. */
+export type StoryType = 'adventure' | 'mystery'
+
+export interface StoryTypeOption {
+  id: StoryType
+  label: string
+  emoji: string
+  blurb: string
+}
+
+export const STORY_TYPES: StoryTypeOption[] = [
+  { id: 'adventure', label: 'Adventure', emoji: '🗺️', blurb: 'Go somewhere new, solve problems, and choose where the story goes.' },
+  { id: 'mystery', label: 'Mystery', emoji: '🕵️', blurb: 'Look for clues, ask questions, and figure out who did it.' },
+]
+
+/**
+ * What a comprehension question asks the child to do. Recall finds a fact
+ * the story states; the other three ask the child to think past the words.
+ */
+export type QuestionSkill = 'recall' | 'inference' | 'cause' | 'problem'
+export const QUESTION_SKILLS: QuestionSkill[] = ['recall', 'inference', 'cause', 'problem']
+
+/**
+ * Legacy: stories made before comprehension replaced phonics still carry
+ * one of these per node. Nothing asks it any more; its recorded word is
+ * only a fallback sound for that word in old stories and the demo.
+ */
 export interface PhonicsQuestion {
   kind: 'phonics'
-  /** The word the child practices saying, as it appears in the story. */
   word: string
-  /** Sound-it-out chunks, e.g. ["drag", "on"]. */
   chunks: string[]
-  /** The sound pattern in kid words, e.g. "The 'oa' says /oh/, like in boat." */
   tip: string
-  /** About how the word sounds: rhymes, matching sounds, vowel sounds. */
   prompt: string
   choices: string[]
   answerIndex: number
-  /** Served path of Hope saying the word, filled in by the job. */
   audioPath?: string
 }
 
@@ -153,9 +177,25 @@ export interface ComprehensionQuestion {
   answerIndex: number
   /** Why the answer is right, pointing back at the story. */
   explanation: string
+  /** Absent on stories made before skills were tagged (treated as recall). */
+  skill?: QuestionSkill
 }
 
-export type Question = PhonicsQuestion | ComprehensionQuestion
+/**
+ * A mystery's one question ("Who ran over the gold trophy?"). Decided before
+ * the story is written, so the answer is the same on every path. The child
+ * answers it first in the end quiz; `explanation` is the reveal.
+ */
+export interface MysteryQuestion {
+  kind: 'mystery'
+  prompt: string
+  choices: string[]
+  answerIndex: number
+  /** The reveal: who or what did it, and which clues prove it. */
+  explanation: string
+}
+
+export type Question = ComprehensionQuestion | MysteryQuestion
 
 /** One book page: the top half is a picture panel, the bottom half this text. */
 export interface StoryPage {
@@ -176,11 +216,14 @@ export interface StoryChoice {
  * is an ending) a choice. Nodes are stored in heap order: node i's children
  * are 2i+1 and 2i+2. Each node carries the questions about what happens in
  * it, so the end quiz is built from the branch the child actually read.
+ * In a mystery each node is one investigation step (a place searched or a
+ * character questioned) and holds a clue.
  */
 export interface StoryNode {
   pages: [StoryPage, StoryPage]
   choice?: StoryChoice
-  phonics: PhonicsQuestion
+  /** Legacy, on stories made before comprehension replaced phonics. */
+  phonics?: PhonicsQuestion
   comprehension: ComprehensionQuestion[]
 }
 
@@ -189,6 +232,8 @@ export type ImageLayout = '' | 'grid3x2' | 'grid4x4'
 export interface StoryRecord {
   title: string
   grade: Grade
+  /** Absent on stories made before the choice existed: those are adventures. */
+  storyType?: StoryType
   interests: string[]
   status: StoryStatus
   /** Human-readable stage for the reader while the job runs. */
@@ -204,6 +249,8 @@ export interface StoryRecord {
   libraryId: string
   /** Who paid: the app owner (default) or the reader's own DeepSpace credits. */
   paidBy?: 'owner' | 'reader'
+  /** Mysteries only: the question the child solves at the end, and its reveal. */
+  mystery?: MysteryQuestion
   /** Main characters the reader chose; absent on stories made before this option. */
   cast?: CastMember[]
   /** The illustrator's character sheet and per-panel scenes, kept so the
@@ -229,6 +276,10 @@ export interface QuizAttemptRecord {
 
 export function levelFor(grade: number): ReadingLevel {
   return READING_LEVELS.find((l) => l.grade === grade) ?? READING_LEVELS[0]
+}
+
+export function storyTypeOf(s: { storyType?: StoryType }): StoryType {
+  return s.storyType === 'mystery' ? 'mystery' : 'adventure'
 }
 
 export function interestLabel(id: string): string {

@@ -63,6 +63,9 @@
      generates bg-/text-/border- utilities for them). */
   --color-coral: #e8613c;
   --color-sky: #3b82c4;
+  /* Front page only: raincoat yellow and night-sky navy, from the sample art. */
+  --color-sun: #ffeb66;
+  --color-night: #1f2a54;
 
   /*
    * Shadows — slate (default). Each theme in themes.css tunes these.
@@ -249,11 +252,13 @@
 @keyframes sprout-pop { 0% { transform: scale(.96); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
 .sprout-bob { animation: sprout-bob 2.4s ease-in-out infinite; }
 .sprout-pop { animation: sprout-pop .25s ease-out both; }
+@keyframes sprout-page { 0% { opacity: 0; transform: translateX(14px) } 100% { opacity: 1; transform: none } }
+.sprout-page { animation: sprout-page .3s ease-out both; }
 .sprout-shimmer {
   background: linear-gradient(90deg, var(--color-muted) 25%, #fff3dc 50%, var(--color-muted) 75%);
   background-size: 200% 100%;
   animation: sprout-shimmer 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sprout-bob, .sprout-pop, .sprout-shimmer { animation: none; }
+  .sprout-bob, .sprout-pop, .sprout-page, .sprout-shimmer { animation: none; }
 }

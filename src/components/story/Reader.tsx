@@ -1,13 +1,14 @@
 /**
- * A finished (or still-arriving) adventure: title, the Book, then the five
- * end-of-story questions for the branch the child read (quizFor). Used by the
+ * A finished (or still-arriving) story: title, the Book, then the
+ * end-of-story questions for the branch the child read (quizFor): in a
+ * mystery, "who did it?" first, then five comprehension questions. Used by the
  * reader's own story page and by the public demo, which passes
  * `saveAttempt={false}` because a signed-out visitor has nowhere to save.
  */
 
 import { useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { levelFor, type StoryRecord } from '@/story/catalog'
+import { levelFor, storyTypeOf, type StoryRecord } from '@/story/catalog'
 import { effectiveLayout, pathFor, quizFor } from '@/story/tree'
 import { Book } from './Book'
 import { Quiz } from './Quiz'
@@ -32,12 +33,16 @@ export function Reader({ story, storyId, newStoryHref, saveAttempt = true }: Pro
   const [choices, setChoices] = useState<number[]>([])
   const nodes = s.nodes ?? []
   const path = useMemo(() => pathFor(choices, nodes.length), [choices, nodes.length])
-  const questions = useMemo(() => quizFor(nodes, path), [nodes, path])
+  const mystery = storyTypeOf(s) === 'mystery'
+  const questions = useMemo(
+    () => quizFor(nodes, path, mystery ? s.mystery : undefined),
+    [nodes, path, mystery, s.mystery],
+  )
 
   return (
     <>
       <header className="mt-2 text-center">
-        <p className="text-[15px] font-semibold text-coral">{levelFor(s.grade).label} · Choose your own adventure</p>
+        <p className="text-[15px] font-semibold text-coral">{levelFor(s.grade).label} · {mystery ? 'Solve the mystery' : 'Choose your own adventure'}</p>
         <h1 className="text-2xl font-semibold text-foreground sm:text-3xl" data-testid="story-title">
           {s.title}
         </h1>
@@ -48,6 +53,7 @@ export function Reader({ story, storyId, newStoryHref, saveAttempt = true }: Pro
           <Book
             story={s}
             choices={choices}
+            quizSize={questions.length}
             onChoose={(depth, option) => setChoices((cur) => [...cur.slice(0, depth), option])}
             onFinish={() => {
               stopAll()

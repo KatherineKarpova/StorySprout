@@ -4,15 +4,16 @@
  * show a node's two pages as one spread, phones one page at a time. After a
  * node that is not an ending comes a choice ("What should Mia do next?") with
  * two options, each previewing the first picture of where it leads; the
- * child's pick decides which node comes next. An ending leads to "The End".
- * Every word is tappable and Hope says it (see speech.ts).
+ * child's pick decides which node comes next. An ending leads to "The End"
+ * (in a mystery, "Can you solve it?"). Every word is tappable and Hope says
+ * it (see speech.ts).
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, RotateCcw, Volume2 } from 'lucide-react'
 import { Button, useToast } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import type { StoryRecord } from '@/story/catalog'
+import { storyTypeOf, type StoryRecord } from '@/story/catalog'
 import { gridFor } from '@/story/panels'
 import { childrenOf, endPanel, isEnding, pathFor } from '@/story/tree'
 import { Panel } from './Panel'
@@ -53,6 +54,8 @@ interface Props {
   story: StoryRecord
   /** Option picked at each choice so far (0 or 1), root first. */
   choices: number[]
+  /** How many end-of-story questions wait after "The End". */
+  quizSize: number
   onChoose: (depth: number, option: 0 | 1) => void
   onFinish: () => void
 }
@@ -60,7 +63,7 @@ interface Props {
 /** A page is 2:3; its picture half is therefore 4:3. */
 const PICTURE_ASPECT = 4 / 3
 
-export function Book({ story, choices, onChoose, onFinish }: Props) {
+export function Book({ story, choices, quizSize, onChoose, onFinish }: Props) {
   const nodes = useMemo(() => story.nodes ?? [], [story.nodes])
   const wide = useWide()
   const units = useMemo(() => buildUnits(nodes.length, choices, wide), [nodes.length, choices, wide])
@@ -115,8 +118,16 @@ export function Book({ story, choices, onChoose, onFinish }: Props) {
   }, [go])
 
   const path = useMemo(() => pathFor(choices, nodes.length), [choices, nodes.length])
-  const practice = useMemo(
-    () => new Map(path.map((i) => [norm(nodes[i]?.phonics.word ?? ''), nodes[i]?.phonics])),
+  // Older stories (and the demo) recorded one word per node for the phonics
+  // questions; those clips stay as a fallback sound for that word.
+  const savedClips = useMemo(
+    () =>
+      new Map(
+        path.flatMap((i) => {
+          const p = nodes[i]?.phonics
+          return p?.audioPath ? [[norm(p.word), p.audioPath] as const] : []
+        }),
+      ),
     [path, nodes],
   )
 
@@ -170,7 +181,7 @@ export function Book({ story, choices, onChoose, onFinish }: Props) {
                   ) : (
                     <div className="h-1/2 w-full shrink-0 bg-muted" aria-hidden />
                   )}
-                  <PageText text={p.text} grade={story.grade} practice={practice} />
+                  <PageText text={p.text} grade={story.grade} savedClips={savedClips} />
                   <p className="pb-2 text-center text-xs font-semibold text-muted-foreground">
                     {path.indexOf(unit.node) * 2 + page + 1}
                   </p>
@@ -195,6 +206,7 @@ export function Book({ story, choices, onChoose, onFinish }: Props) {
           {unit.kind === 'end' && (
             <EndSpread
               story={story}
+              quizSize={quizSize}
               style={wideStyle}
               onQuiz={onFinish}
               onOtherPath={() => {
@@ -219,13 +231,7 @@ export function Book({ story, choices, onChoose, onFinish }: Props) {
       <p className="mt-3 h-6 text-center text-[15px] font-semibold text-coral" aria-live="polite">
         {blocked ? 'Pick what happens next!' : ''}
       </p>
-      <p className="mt-1 text-center text-[15px] text-muted-foreground">
-        Tap any word to hear Hope say it. Tricky words are{' '}
-        <span className="rounded-md bg-accent px-1.5 font-semibold text-accent-foreground underline decoration-coral decoration-2 underline-offset-4">
-          marked like this
-        </span>
-        .
-      </p>
+      <p className="mt-1 text-center text-[15px] text-muted-foreground">Stuck on a word? Tap it to hear Hope say it.</p>
     </div>
   )
 }
@@ -300,11 +306,13 @@ function ChoiceSpread({
 
 function EndSpread({
   story,
+  quizSize,
   style,
   onQuiz,
   onOtherPath,
 }: {
   story: StoryRecord
+  quizSize: number
   style: React.CSSProperties
   onQuiz: () => void
   onOtherPath: () => void
@@ -323,8 +331,21 @@ function EndSpread({
           className="aspect-square w-full max-w-[min(24rem,40%)] rounded-2xl shadow-[0_8px_24px_-12px_rgba(90,60,20,0.4)]"
         />
       )}
-      <p className="font-display text-5xl font-semibold text-primary">The End</p>
-      <p className="text-lg text-muted-foreground">Great reading! Ready for 5 questions about your story?</p>
+      {storyTypeOf(story) === 'mystery' && story.mystery ? (
+        <>
+          <p className="font-display text-4xl font-semibold text-primary">Can you solve it?</p>
+          <p className="text-lg text-muted-foreground">
+            {story.mystery.prompt} Make your guess, then answer {quizSize - 1} reading comprehension questions.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="font-display text-5xl font-semibold text-primary">The End</p>
+          <p className="text-lg text-muted-foreground">
+            Great reading! Ready for {quizSize} reading comprehension question{quizSize === 1 ? '' : 's'}?
+          </p>
+        </>
+      )}
       <div className="flex flex-wrap justify-center gap-3">
         <Button size="lg" className="h-14 rounded-full px-8 text-lg font-semibold" onClick={onQuiz} data-testid="start-quiz">
           Let's go!
@@ -370,11 +391,12 @@ const MIN_TEXT_PX = 14
 function PageText({
   text,
   grade,
-  practice,
+  savedClips,
 }: {
   text: string
   grade: number
-  practice: Map<string, { word: string; audioPath?: string } | undefined>
+  /** Word → a clip recorded with an older story, used if the word cache fails. */
+  savedClips: Map<string, string>
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [px, setPx] = useState(TEXT_PX[grade] ?? 20)
@@ -407,10 +429,10 @@ function PageText({
     // stories recorded their own phonics clips with a model that
     // mispronounced lone names (e.g. "Sage"). The story's clip is the
     // fallback, e.g. for a signed-out visitor on the public sample.
-    const pw = practice.get(norm(word))
+    const saved = savedClips.get(norm(word))
     setActive({ key, loading: true })
     try {
-      await hearWord(word).catch((err) => (pw?.audioPath ? hearWord(word, pw.audioPath) : Promise.reject(err)))
+      await hearWord(word).catch((err) => (saved ? hearWord(word, saved) : Promise.reject(err)))
     } catch (err) {
       warning('Hmm!', err instanceof Error ? err.message : 'That word would not play.')
     } finally {
@@ -428,7 +450,6 @@ function PageText({
         {text.split(/(\s+)/).map((tok, j) => {
           if (/^\s*$/.test(tok)) return tok
           const key = String(j)
-          const isPractice = practice.has(norm(tok))
           const on = active?.key === key
           return (
             <span
@@ -444,11 +465,8 @@ function PageText({
                 }
               }}
               className={cn(
-                'cursor-pointer rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                isPractice
-                  ? 'bg-accent px-0.5 font-semibold text-accent-foreground underline decoration-coral decoration-2 underline-offset-4 hover:bg-[#ffe6a0]'
-                  : 'hover:bg-accent',
-                on && 'bg-primary text-primary-foreground decoration-primary-foreground hover:bg-primary',
+                'cursor-pointer rounded-md transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                on && 'bg-primary text-primary-foreground hover:bg-primary',
               )}
             >
               {tok}

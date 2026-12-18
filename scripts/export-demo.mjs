@@ -70,9 +70,11 @@ function localize(path) {
 }
 
 story.imagePaths = story.imagePaths.map(localize)
-story.nodes = story.nodes.map((n) => ({
-  ...n,
-  phonics: { ...n.phonics, audioPath: n.phonics.audioPath && localize(n.phonics.audioPath) },
-}))
+// Only older stories have phonics clips; newer ones have nothing to download per node.
+story.nodes = story.nodes.map((n) =>
+  n.phonics
+    ? { ...n, phonics: { ...n.phonics, audioPath: n.phonics.audioPath && localize(n.phonics.audioPath) } }
+    : n,
+)
 writeFileSync(join(outDir, 'story.json'), JSON.stringify(story, null, 2) + '\n')
 console.log(`exported "${story.title}" to ${outDir}/`)

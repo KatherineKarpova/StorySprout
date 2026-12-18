@@ -1,5 +1,5 @@
 /**
- * Story picker: reading level, then up to three picks, from the interest
+ * Story picker: reading level, adventure or mystery, then up to three picks, from the interest
  * chips and/or the child's own typed ideas (Enter or "Add" turns a typed idea
  * into a chip; it never starts a story). Only the "Make my story" button
  * calls `startStory` (which validates and caps) and goes straight to the
@@ -10,6 +10,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { PrivacyNote } from '@/components/PrivacyNote'
 import { cn } from '@/lib/utils'
 import { runAction } from '@/lib/actions'
 import {
@@ -24,7 +25,9 @@ import {
   type CastMember,
   READER_COST_ESTIMATE,
   READING_LEVELS,
+  STORY_TYPES,
   type Grade,
+  type StoryType,
 } from '@/story/catalog'
 
 const GRADE_KEY = 'storysprout:grade'
@@ -32,6 +35,7 @@ const GRADE_KEY = 'storysprout:grade'
 /** What the picker asks the server for. */
 interface StoryAsk {
   grade: Grade
+  storyType: StoryType
   interests: string[]
   custom: string[]
   cast: CastMember[]
@@ -53,6 +57,10 @@ export default function NewStoryPage() {
     const g = Number(params.get('grade'))
     return g === 1 || g === 2 || g === 3 ? g : rememberedGrade()
   })
+  // Adventure unless a retry link asks for a mystery.
+  const [storyType, setStoryType] = useState<StoryType>(() =>
+    params.get('storyType') === 'mystery' ? 'mystery' : 'adventure',
+  )
   const [picked, setPicked] = useState<string[]>(() =>
     (params.get('interests') ?? '')
       .split(',')
@@ -128,7 +136,7 @@ export default function NewStoryPage() {
     const chosenCast = cast
       .map((c) => ({ name: c.name.trim(), description: c.description.trim() }))
       .filter((c) => c.name)
-    await start({ grade, interests: picked, custom: ideas, cast: chosenCast }, false)
+    await start({ grade, storyType, interests: picked, custom: ideas, cast: chosenCast }, false)
   }
 
   /**
@@ -157,7 +165,7 @@ export default function NewStoryPage() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:pt-12">
       <h1 className="text-3xl font-semibold text-foreground sm:text-4xl">Let's make a story!</h1>
-      <p className="mt-2 text-lg text-muted-foreground">Pick how you read, then pick what you love.</p>
+      <p className="mt-2 text-lg text-muted-foreground">Pick how you read, pick a kind of story, then pick what you love.</p>
 
       {/* ── Step 1: reading level ─────────────────────────────────── */}
       <fieldset className="mt-10">
@@ -192,10 +200,45 @@ export default function NewStoryPage() {
         </div>
       </fieldset>
 
-      {/* ── Step 2: interests ─────────────────────────────────────── */}
+      {/* ── Step 2: adventure or mystery ───────────────────────────── */}
       <fieldset className="mt-12">
         <legend className="font-display text-xl font-semibold text-foreground">
-          <StepDot n={2} /> What should it be about?
+          <StepDot n={2} /> What kind of story?
+        </legend>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {STORY_TYPES.map((t) => {
+            const on = storyType === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={on}
+                data-testid={`type-${t.id}`}
+                onClick={() => setStoryType(t.id)}
+                className={cn(
+                  'rounded-2xl border-2 bg-card p-5 text-left transition-all',
+                  on
+                    ? 'border-primary shadow-[0_0_0_4px_rgba(47,125,79,0.15)]'
+                    : 'border-border hover:border-primary/50',
+                )}
+              >
+                <span className="flex items-center gap-2 font-display text-2xl font-semibold text-foreground">
+                  <span aria-hidden className="text-2xl leading-none">
+                    {t.emoji}
+                  </span>
+                  {t.label}
+                </span>
+                <p className="mt-1.5 text-[15px] text-muted-foreground">{t.blurb}</p>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      {/* ── Step 3: interests ─────────────────────────────────────── */}
+      <fieldset className="mt-12">
+        <legend className="font-display text-xl font-semibold text-foreground">
+          <StepDot n={3} /> What should it be about?
         </legend>
         <p className="mt-1 text-[15px] text-muted-foreground" aria-live="polite">
           Pick up to {MAX_INTERESTS}, or add your own.{' '}
@@ -290,14 +333,20 @@ export default function NewStoryPage() {
         </div>
       </fieldset>
 
-      {/* ── Step 3: main characters (optional) ───────────────────── */}
+      {/* ── Step 4: main characters (optional) ───────────────────── */}
       <fieldset className="mt-12">
         <legend className="font-display text-xl font-semibold text-foreground">
-          <StepDot n={3} /> Who's in the story? <span className="text-muted-foreground">(optional)</span>
+          <StepDot n={4} /> Who's in the story? <span className="text-muted-foreground">(optional)</span>
         </legend>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          Add up to {MAX_CAST} main characters: you, a pet, a friend, anyone! The first one is the hero. Say what they
-          look like, and the pictures will match.
+          Add up to {MAX_CAST} main characters: you, a pet, a friend, anyone! The first one is the hero.
+        </p>
+        <p className="mt-4 font-display text-xl font-semibold text-foreground" data-testid="character-tip">
+          Be descriptive and detailed to get the look you want!
+        </p>
+        <p className="mt-1 text-[15px] text-foreground">
+          Say their age, skin color (like light Caucasian or dark African American), hair, eyes, glasses, freckles and
+          favorite clothes.
         </p>
         <div className="mt-4 space-y-3">
           {cast.map((c, i) => (
@@ -311,7 +360,8 @@ export default function NewStoryPage() {
                 placeholder={i === 0 ? 'Name, e.g. Sage' : 'Name, e.g. Rosie'}
                 className="h-12 w-full rounded-full border-2 border-input bg-background px-4 text-[16px] text-foreground outline-none focus:border-primary sm:w-44"
               />
-              <input
+              <textarea
+                rows={3}
                 aria-label={`Character ${i + 1} description`}
                 value={c.description}
                 maxLength={MAX_CAST_DESCRIPTION}
@@ -320,9 +370,11 @@ export default function NewStoryPage() {
                 }
                 onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                 placeholder={
-                  i === 0 ? 'a 7 year old girl with long blonde hair and blue eyes' : 'a small white cat with black spots'
+                  i === 0
+                    ? 'a 7 year old girl with light Caucasian skin, long curly blonde hair, blue eyes, purple glasses and a green raincoat'
+                    : 'a small, fluffy white cat with black spots, green eyes and a red collar'
                 }
-                className="h-12 min-w-0 flex-1 rounded-full border-2 border-input bg-background px-4 text-[16px] text-foreground outline-none focus:border-primary"
+                className="min-w-0 flex-1 basis-full resize-y rounded-2xl border-2 border-input bg-background px-4 py-2.5 text-[16px] leading-snug text-foreground outline-none focus:border-primary sm:basis-0"
               />
               <Button
                 type="button"
@@ -347,6 +399,10 @@ export default function NewStoryPage() {
             <Plus aria-hidden /> Add a character
           </Button>
         )}
+        <div className="mt-5 max-w-2xl text-[15px] text-muted-foreground" data-testid="privacy-note">
+          <p className="font-semibold text-foreground">For grown-ups: a note on privacy</p>
+          <PrivacyNote className="mt-1" />
+        </div>
       </fieldset>
 
       {/* ── Go ────────────────────────────────────────────────────── */}

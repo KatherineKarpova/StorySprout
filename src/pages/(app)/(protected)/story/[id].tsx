@@ -18,7 +18,6 @@ import { stopAll } from '@/components/story/speech'
 const STAGES: { key: StoryRecord['status']; label: string }[] = [
   { key: 'writing', label: 'Writing' },
   { key: 'illustrating', label: 'Painting' },
-  { key: 'recording', label: 'Recording' },
   { key: 'ready', label: 'Ready!' },
 ]
 
@@ -55,6 +54,7 @@ export default function StoryPage() {
   })
   for (const idea of (s.interests ?? []).filter((i) => !known.has(i))) retryParams.append('custom', idea)
   if (s.cast?.length) retryParams.set('cast', JSON.stringify(s.cast))
+  if (s.storyType === 'mystery') retryParams.set('storyType', 'mystery')
   const retryHref = `/new?${retryParams}`
 
   async function remove() {
@@ -128,7 +128,7 @@ export default function StoryPage() {
       )}
 
       {nodes.length === 0 ? (
-        <WritingPlaceholder interests={(s.interests ?? []).map(interestLabel)} />
+        <WritingPlaceholder interests={(s.interests ?? []).map(interestLabel)} mystery={s.storyType === 'mystery'} />
       ) : (
         <>
           <Reader story={s} storyId={story.recordId} newStoryHref={retryHref} />
@@ -188,7 +188,7 @@ function Progress({ status, message }: { status: StoryRecord['status']; message:
   )
 }
 
-function WritingPlaceholder({ interests }: { interests: string[] }) {
+function WritingPlaceholder({ interests, mystery }: { interests: string[]; mystery: boolean }) {
   return (
     <div className="mt-16 text-center">
       <div className="sprout-bob text-7xl" aria-hidden>
@@ -196,7 +196,7 @@ function WritingPlaceholder({ interests }: { interests: string[] }) {
       </div>
       <p className="mt-6 font-display text-3xl font-semibold text-foreground">Writing your story…</p>
       {interests.length > 0 && (
-        <p className="mt-2 text-lg text-muted-foreground">A brand-new adventure about {interests.join(' and ')}.</p>
+        <p className="mt-2 text-lg text-muted-foreground">A brand-new {mystery ? 'mystery' : 'adventure'} about {interests.join(' and ')}.</p>
       )}
       <p className="mt-1 text-[15px] text-muted-foreground">This takes about a minute. The pictures come next!</p>
       <div className="mx-auto mt-10 max-w-xl space-y-3" aria-hidden>

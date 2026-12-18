@@ -25,7 +25,7 @@ declare const __DEEPSPACE_SITE_ORIGIN__: string | undefined
 export const seo = {
   title: 'StorySprout | Personalized reading practice for ages 6-10',
   description:
-    'New illustrated short stories about what your child loves, at their reading level, with phonics practice and comprehension questions.',
+    'Picture books starring your child, their pets and friends: adventures and mysteries at their reading level, each with 5 reading comprehension questions.',
   /** Public origin for canonical URLs, og:url, and the sitemap — no trailing
    *  slash. Replace with the custom domain once one is attached, e.g.
    *  'https://www.example.com'. */

@@ -1,7 +1,9 @@
 /**
- * End-of-story quiz, one question at a time: three reading comprehension
- * questions about the branch the child read, then two pronunciation
- * questions (hear the word first, answer, then the tip). The finished
+ * End-of-story quiz, one question at a time. In a mystery the child first
+ * answers the mystery's question ("Who did it?") and then reads the reveal.
+ * Then come the reading comprehension questions about the branch the child
+ * read, labeled by the thinking they ask for (what happened, think about it,
+ * why, problem solving), each followed by its explanation. The finished
  * attempt, with the branch, is saved to `quiz_attempts` with the reader's
  * own RBAC, by <SaveAttempt>, which is only mounted when there is a score to
  * save: the public demo's signed-out visitor has no records scope, so even
@@ -16,7 +18,21 @@ import { Button } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import type { Question, QuizAttemptRecord } from '@/story/catalog'
 import { Choices } from './Choices'
-import { PhonicsCard } from './Phonics'
+
+/** The small heading over a question: what kind of thinking it asks for. */
+function labelFor(q: Question): string {
+  if (q.kind === 'mystery') return 'Solve the mystery!'
+  switch (q.skill) {
+    case 'inference':
+      return 'Think about it!'
+    case 'cause':
+      return 'Why did it happen?'
+    case 'problem':
+      return 'Problem solver!'
+    default:
+      return 'What happened?'
+  }
+}
 
 interface Props {
   storyId: string
@@ -35,8 +51,13 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
   const [round, setRound] = useState(0)
 
   const done = step >= questions.length
-  const correct = answers.filter((a, i) => a === questions[i]?.answerIndex).length
-  const total = questions.length
+  // "Who did it?" is a guess, not reading comprehension: it comes first and is
+  // left out of the count and the stars, so a mystery also scores out of 5.
+  const isRight = (i: number) => answers[i] === questions[i]?.answerIndex
+  const extra = questions.filter((x) => x.kind === 'mystery').length
+  const total = questions.length - extra
+  const correct = questions.filter((x, i) => x.kind !== 'mystery' && isRight(i)).length
+  const solved = questions.some((x, i) => x.kind === 'mystery' && isRight(i))
 
   function choose(i: number) {
     if (answers[step] !== null) return
@@ -71,7 +92,7 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
           {correct === total ? 'You got them all!' : correct > 0 ? 'Great reading!' : 'Good try!'}
         </h2>
         <p className="mt-2 text-lg text-muted-foreground">
-          {correct} out of {total} right.
+          {correct} out of {total} right.{solved && ' You solved the mystery, too!'}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button variant="outline" size="lg" className="rounded-full" onClick={restart}>
@@ -96,7 +117,8 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
     <section className="rounded-3xl border-2 border-border bg-card p-6 sm:p-8" aria-live="polite" data-testid="quiz">
       <div className="flex items-center justify-between">
         <span className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          {q.kind === 'phonics' ? 'Say it!' : 'What happened?'} · {step + 1} of {questions.length}
+          {labelFor(q)}
+          {q.kind !== 'mystery' && ` · ${step + 1 - extra} of ${total}`}
         </span>
         <div className="flex gap-1.5" aria-hidden>
           {questions.map((_, i) => (
@@ -105,25 +127,23 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
         </div>
       </div>
 
-      {q.kind === 'phonics' ? (
-        <div className="mt-5">
-          <PhonicsCard q={q} picked={picked} onPick={choose} />
+      <h3 className="mt-6 text-2xl font-semibold text-foreground">{q.prompt}</h3>
+      <div className="mt-5">
+        <Choices choices={q.choices} answerIndex={q.answerIndex} picked={picked} onPick={choose} />
+      </div>
+      {picked !== null && (
+        <div className={cn('sprout-pop mt-5 rounded-2xl p-5', right ? 'bg-primary/10' : 'bg-accent')}>
+          <p className="font-display text-xl font-semibold text-foreground">
+            {q.kind === 'mystery'
+              ? right
+                ? 'You solved the mystery! 🕵️'
+                : 'Good detective work! Here is what really happened.'
+              : right
+                ? 'Yes! You got it! 🎉'
+                : 'Nice try! Here is the answer.'}
+          </p>
+          {q.explanation && <p className="mt-1.5 text-[17px] text-foreground">{q.explanation}</p>}
         </div>
-      ) : (
-        <>
-          <h3 className="mt-6 text-2xl font-semibold text-foreground">{q.prompt}</h3>
-          <div className="mt-5">
-            <Choices choices={q.choices} answerIndex={q.answerIndex} picked={picked} onPick={choose} />
-          </div>
-          {picked !== null && (
-            <div className={cn('sprout-pop mt-5 rounded-2xl p-5', right ? 'bg-primary/10' : 'bg-accent')}>
-              <p className="font-display text-xl font-semibold text-foreground">
-                {right ? 'Yes! You got it! 🎉' : 'Nice try! Here is the answer.'}
-              </p>
-              {q.explanation && <p className="mt-1.5 text-[17px] text-foreground">{q.explanation}</p>}
-            </div>
-          )}
-        </>
       )}
       {picked !== null && (
         <Button size="lg" className="mt-4 rounded-full px-8 font-semibold" onClick={next} data-testid="quiz-next">

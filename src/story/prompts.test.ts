@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  SYSTEM_PROMPT,
   buildUserPrompt,
   panelGridPrompt,
   cleanCustom,
@@ -10,38 +11,39 @@ import {
   parseStory,
   wordClipId,
 } from './prompts'
+import { MAX_CAST_DESCRIPTION } from './catalog'
 import { coverBox, detectPanels, evenPanels } from './panels'
-import { childrenOf, effectiveLayout, isEnding, pathFor, quizFor } from './tree'
+import { childrenOf, effectiveLayout, isEnding, pathFor, questionsForNode, quizFor } from './tree'
 import { replyText } from '../jobs'
 
-const q3 = (prompt: string) => ({ prompt, choices: ['a', 'b', 'c'], answerIndex: 1, explanation: 'x' })
-const phon = (word: string) => ({
-  word,
-  chunks: ['x'],
-  tip: 'tip',
-  prompt: `Which word rhymes with ${word}?`,
-  choices: ['one', 'two', 'three'],
-  answerIndex: 0,
-})
+const q3 = (prompt: string, skill = 'recall') => ({ skill, prompt, choices: ['a', 'b', 'c'], answerIndex: 1, explanation: 'x' })
 
-/** Phonics word for node i (letters only: the validator strips digits). */
-const WORDS = ['apple', 'bridge', 'castle', 'dolphin', 'eagle', 'feather', 'garden']
-
-/** A valid raw tree: node i's pages mention WORDS[i], its phonics word. */
-function rawTree(nodeCount: 3 | 7, opts: { scenes?: boolean } = {}) {
+/** A valid raw tree, with the comprehension questions each node is asked for. */
+function rawTree(nodeCount: 3 | 7, opts: { scenes?: boolean; mystery?: boolean } = {}) {
   const scenes = opts.scenes ?? true
   return {
     title: 'Pip Finds a Map',
     characters: 'Pip is a small fox with a green scarf.',
     ...(nodeCount === 7 && scenes ? { coverScene: 'Pip on a hill', endScene: 'Pip asleep' } : {}),
+    ...(opts.mystery
+      ? {
+          mystery: {
+            question: 'Who ran over the gold trophy?',
+            choices: ['Rob', 'Tia', 'the puppy'],
+            answerIndex: 2,
+            explanation: 'The puppy did it: the tire marks were paw prints. He helped polish it.',
+          },
+        }
+      : {}),
     nodes: Array.from({ length: nodeCount }, (_, i) => ({
       pages: [0, 1].map((j) => ({
-        text: `Node ${i} page ${j}. Pip saw a ${WORDS[i]} today.`,
+        text: `Node ${i} page ${j}. Pip saw something today.`,
         ...(scenes ? { scene: `scene ${i}.${j}`, alt: `alt ${i}.${j}` } : {}),
       })),
       ...(isEnding(i, nodeCount) ? {} : { choice: { prompt: 'What should Pip do?', options: ['Go left', 'Go right'] } }),
-      phonics: phon(WORDS[i]),
-      comprehension: nodeCount === 3 && i === 0 ? [q3(`n${i} q1`), q3(`n${i} q2`)] : [q3(`n${i} q1`)],
+      comprehension: Array.from({ length: questionsForNode(i, nodeCount) }, (_, k) =>
+        q3(`n${i} q${k + 1}`, k === 0 ? 'recall' : 'inference'),
+      ),
     })),
   }
 }
@@ -50,10 +52,15 @@ describe('normalizeRequest', () => {
   it('accepts a grade and known interests', () => {
     expect(normalizeRequest({ grade: 2, interests: ['space', 'space', 'nope'] })).toEqual({
       grade: 2,
+      storyType: 'adventure',
       interests: ['space'],
       custom: [],
       cast: [],
     })
+  })
+  it('keeps a mystery and treats anything else as an adventure (older clients send none)', () => {
+    expect(normalizeRequest({ grade: 1, interests: ['space'], storyType: 'mystery' })).toMatchObject({ storyType: 'mystery' })
+    expect(normalizeRequest({ grade: 1, interests: ['space'], storyType: 'horror' })).toMatchObject({ storyType: 'adventure' })
   })
   it('rejects a missing grade and an empty choice', () => {
     expect(normalizeRequest({ interests: ['space'] })).toHaveProperty('error')
@@ -102,6 +109,7 @@ describe('chosen main characters', () => {
   it('go into the writer prompt with the first as the hero', () => {
     const prompt = buildUserPrompt({
       grade: 1,
+      storyType: 'adventure',
       interests: ['space'],
       custom: [],
       cast: [{ name: 'Sage', description: 'a girl with blonde hair' }, { name: 'Rosie', description: '' }],
@@ -111,10 +119,13 @@ describe('chosen main characters', () => {
     expect(prompt).toContain('- Rosie')
   })
   it('keep the combined character sheet within the stories.characters limit (bug seen live)', () => {
-    const long = 'x'.repeat(140)
+    const long = 'x'.repeat(MAX_CAST_DESCRIPTION)
     const raw = { ...rawTree(3), characters: 'y'.repeat(400) }
     const cast = ['A', 'B', 'C'].map((name) => ({ name, description: long }))
-    expect(parseStory(raw, 1, undefined, cast).characters.length).toBeLessThanOrEqual(1000)
+    const { characters } = parseStory(raw, 1, undefined, cast)
+    expect(characters.length).toBeLessThanOrEqual(1000)
+    // Three full-length descriptions all reach the illustrator whole.
+    for (const name of ['A', 'B', 'C']) expect(characters).toContain(`${name} is ${long}.`)
   })
   it('lead the character sheet word for word, so the illustrator draws them as described', () => {
     const d = parseStory(rawTree(3), 1, undefined, [{ name: 'Sage', description: 'a girl with long blonde hair.' }])
@@ -161,15 +172,38 @@ describe('tree', () => {
     expect(pathFor([0, 1, 1, 1], 7)).toEqual([0, 1, 4])
     expect(pathFor([1, 1], 3)).toEqual([0, 2])
   })
-  it('builds a five-question quiz for the branch read: 3 comprehension, then 2 pronunciation', () => {
+  it('gives every path exactly five comprehension questions', () => {
+    for (const n of [3, 7] as const) {
+      const endings = Array.from({ length: n }, (_, i) => i).filter((i) => isEnding(i, n))
+      for (const end of endings) {
+        const path = [end]
+        while (path[0] !== 0) path.unshift(Math.floor((path[0] - 1) / 2))
+        expect(path.reduce((sum, i) => sum + questionsForNode(i, n), 0)).toBe(5)
+      }
+    }
+  })
+  it('builds the quiz from the branch read: comprehension only, in story order', () => {
     const grade1 = parseStory(rawTree(3), 1).nodes
     const q1 = quizFor(grade1, [0, 2])
-    expect(q1.map((q) => q.kind)).toEqual(['comprehension', 'comprehension', 'comprehension', 'phonics', 'phonics'])
-    expect(q1.map((q) => q.prompt).slice(0, 3)).toEqual(['n0 q1', 'n0 q2', 'n2 q1'])
+    expect(q1.map((q) => q.kind)).toEqual(Array(5).fill('comprehension'))
+    expect(q1.map((q) => q.prompt)).toEqual(['n0 q1', 'n0 q2', 'n0 q3', 'n2 q1', 'n2 q2'])
     const grade2 = parseStory(rawTree(7), 2).nodes
     const q2 = quizFor(grade2, [0, 2, 6])
-    expect(q2.map((q) => q.prompt).slice(0, 3)).toEqual(['n0 q1', 'n2 q1', 'n6 q1'])
-    expect(q2.slice(3).map((q) => (q.kind === 'phonics' ? q.word : ''))).toEqual(['apple', 'garden'])
+    expect(q2.map((q) => q.prompt)).toEqual(['n0 q1', 'n2 q1', 'n2 q2', 'n6 q1', 'n6 q2'])
+  })
+  it('asks the mystery question first in a mystery', () => {
+    const d = parseStory(rawTree(7, { mystery: true }), 2, undefined, [], 'mystery')
+    const q = quizFor(d.nodes, [0, 1, 3], d.mystery)
+    expect(q).toHaveLength(6)
+    expect(q[0]).toMatchObject({ kind: 'mystery', prompt: 'Who ran over the gold trophy?', answerIndex: 2 })
+  })
+  it('still makes a quiz for an older story (one question per node, phonics not asked)', () => {
+    const old = parseStory(rawTree(3), 1).nodes.map((n) => ({
+      ...n,
+      comprehension: n.comprehension.slice(0, 1),
+      phonics: { kind: 'phonics' as const, word: 'apple', chunks: ['ap', 'ple'], tip: '', prompt: '', choices: ['a', 'b'], answerIndex: 0 },
+    }))
+    expect(quizFor(old, [0, 1]).map((q) => q.kind)).toEqual(['comprehension', 'comprehension'])
   })
 })
 
@@ -210,15 +244,32 @@ describe('parseStory', () => {
     noScene.nodes[1].pages[0].scene = ''
     expect(() => parseStory(noScene, 1)).toThrow(/picture/)
   })
-  it('needs two comprehension questions on grade 1\'s beginning', () => {
+  it('keeps the questions a node has, drops extras, and needs at least one', () => {
     const raw = rawTree(3)
     raw.nodes[0].comprehension = [q3('only one')]
-    expect(() => parseStory(raw, 1)).toThrow(/2 comprehension/)
+    raw.nodes[1].comprehension.push(q3('extra'))
+    const d = parseStory(raw, 1)
+    expect(d.nodes[0].comprehension).toHaveLength(1)
+    expect(d.nodes[1].comprehension.map((q) => q.prompt)).toEqual(['n1 q1', 'n1 q2'])
+    raw.nodes[2].comprehension = []
+    expect(() => parseStory(raw, 1)).toThrow(/comprehension question/)
   })
-  it('keeps a phonics question whose word is not on a page (not worth a paid retry)', () => {
+  it('tags each question with a thinking skill (unknown tags become recall)', () => {
     const raw = rawTree(3)
-    raw.nodes[1].phonics = phon('dragon')
-    expect(parseStory(raw, 1).nodes[1].phonics.word).toBe('dragon')
+    raw.nodes[0].comprehension[0] = q3('why?', 'cause')
+    raw.nodes[0].comprehension[1] = q3('hmm', 'make-believe')
+    const d = parseStory(raw, 1)
+    expect(d.nodes[0].comprehension.map((q) => q.skill)).toEqual(['cause', 'recall', 'inference'])
+    expect(d.nodes[0]).not.toHaveProperty('phonics')
+  })
+  it('needs a mystery question and reveal for a mystery, and ignores one on an adventure', () => {
+    const d = parseStory(rawTree(3, { mystery: true }), 1, undefined, [], 'mystery')
+    expect(d.mystery).toMatchObject({ kind: 'mystery', choices: ['Rob', 'Tia', 'the puppy'], answerIndex: 2 })
+    expect(parseStory(rawTree(3, { mystery: true }), 1).mystery).toBeUndefined()
+    expect(() => parseStory(rawTree(3), 1, undefined, [], 'mystery')).toThrow(/mystery has no question/)
+    const noReveal = rawTree(3, { mystery: true })
+    ;(noReveal.mystery as Record<string, unknown>).explanation = ''
+    expect(() => parseStory(noReveal, 1, undefined, [], 'mystery')).toThrow(/reveal/)
   })
   it('fits a story to pictures from the library, ignoring any new scenes', () => {
     const existing = {
@@ -232,15 +283,36 @@ describe('parseStory', () => {
 })
 
 describe('buildUserPrompt', () => {
-  const req = { grade: 2 as const, interests: ['space'], custom: [], cast: [] }
-  it('spells out the tree, the page length, and pronunciation-only phonics', () => {
+  const req = { grade: 2 as const, storyType: 'adventure' as const, interests: ['space'], custom: [], cast: [] }
+  it('spells out the tree, the page length, and the comprehension questions per node', () => {
     const prompt = buildUserPrompt(req)
     expect(prompt).toContain('tree of 7 nodes')
     expect(prompt).toContain('node 2: what happens after option 2 of node 0')
     expect(prompt).toContain('node 6: what happens after option 2 of node 2; an ENDING')
     expect(prompt).toContain('28-40 words')
-    expect(prompt).toContain('never ask how many syllables')
-    expect(prompt).toContain('never ask what a word or prefix means')
+    expect(prompt).toContain('node 0 has 1, every other node has 2')
+    expect(prompt).toContain('"skill"')
+    expect(prompt).toContain('Story type: ADVENTURE')
+    expect(prompt).not.toMatch(/phonics/i)
+    expect(prompt).not.toContain('"mystery"')
+  })
+  it('asks for a fixed-answer mystery with investigation choices', () => {
+    const prompt = buildUserPrompt({ ...req, storyType: 'mystery' })
+    expect(prompt).toContain('Story type: MYSTERY')
+    expect(prompt).toContain('The true answer is the same on every path')
+    expect(prompt).toContain('investigation move')
+    expect(prompt).toContain('do NOT say who or what did it')
+    expect(prompt).toContain('"mystery": { "question"')
+    expect(prompt).toContain('investigate next?')
+  })
+  it('gives grade 1 three questions at the beginning and two at each ending', () => {
+    expect(buildUserPrompt({ ...req, grade: 1 })).toContain('node 0 has 3, every other node has 2')
+  })
+  it('puts critical thinking and the harmless-mystery rule in the system prompt', () => {
+    expect(SYSTEM_PROMPT).toContain('critical thinking and problem solving')
+    expect(SYSTEM_PROMPT).toMatch(/Never death, injury, violence/)
+    expect(SYSTEM_PROMPT).toContain('poisoning')
+    expect(SYSTEM_PROMPT).toContain('terrorism')
   })
   it('asks the writer to fit existing pictures instead of inventing scenes', () => {
     const existing = { characters: 'Mia has red curls.', panels: Array.from({ length: 16 }, (_, i) => ({ scene: `pic ${i}`, alt: '' })) }

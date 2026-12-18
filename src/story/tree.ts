@@ -9,7 +9,7 @@
  * the pages, 14 is the cover and 15 the ending picture.
  */
 
-import type { ImageLayout, Question, StoryNode, StoryRecord } from './catalog'
+import type { ImageLayout, MysteryQuestion, Question, StoryNode, StoryRecord } from './catalog'
 
 export const childrenOf = (node: number): [number, number] => [2 * node + 1, 2 * node + 2]
 
@@ -53,19 +53,30 @@ export function pathFor(choices: number[], nodeCount: number): number[] {
   return path
 }
 
-export const QUIZ_COMPREHENSION = 3
-export const QUIZ_PHONICS = 2
+/** Comprehension questions in the end quiz (a mystery adds its own question first). */
+export const QUIZ_COMPREHENSION = 5
 
 /**
- * The five end-of-story questions for the branch the child read: three
- * comprehension questions in story order (every node on the path has at
- * least one; grade 1's beginning has two), then two pronunciation questions,
- * from the first and the last node so they span the story.
+ * Comprehension questions the writer gives node `node`, chosen so every
+ * path from the beginning to an ending holds exactly QUIZ_COMPREHENSION:
+ * grade 1 (3 nodes, paths of 2) gets 3 at the beginning and 2 at each
+ * ending; grades 2-3 (7 nodes, paths of 3) get 1 at the beginning and 2 at
+ * every other node.
  */
-export function quizFor(nodes: StoryNode[], path: number[]): Question[] {
+export function questionsForNode(node: number, nodeCount: number): number {
+  if (nodeCount === 3) return node === 0 ? 3 : 2
+  return node === 0 ? 1 : 2
+}
+
+/**
+ * The end-of-story questions for the branch the child read: in a mystery,
+ * first the mystery's own question ("Who did it?"), then up to five
+ * comprehension questions in story order. Older stories wrote fewer
+ * questions per node, so their quiz is shorter; their legacy phonics
+ * questions are no longer asked.
+ */
+export function quizFor(nodes: StoryNode[], path: number[], mystery?: MysteryQuestion): Question[] {
   const onPath = path.map((i) => nodes[i]).filter(Boolean)
-  const comprehension = onPath.flatMap((n) => n.comprehension).slice(0, QUIZ_COMPREHENSION)
-  const phonicsNodes = onPath.length > 1 ? [onPath[0], onPath[onPath.length - 1]] : onPath
-  const phonics = phonicsNodes.map((n) => n.phonics).slice(0, QUIZ_PHONICS)
-  return [...comprehension, ...phonics]
+  const comprehension = onPath.flatMap((n) => n.comprehension ?? []).slice(0, QUIZ_COMPREHENSION)
+  return mystery ? [mystery, ...comprehension] : comprehension
 }

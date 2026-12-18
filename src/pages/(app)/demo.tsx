@@ -1,6 +1,7 @@
 /**
  * Public sample story at /demo: no sign-in, no credits. The story, its panel
- * sheet and Hope's phonics recordings are static files in public/demo/,
+ * sheet and Hope's word recordings (made when stories still had phonics
+ * questions) are static files in public/demo/,
  * exported once from a real generated story by scripts/export-demo.mjs, so a
  * visitor (or reviewer) sees the whole experience without spending anything.
  * Under (app)/ only so the shared reader's providers exist; the quiz score is

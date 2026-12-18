@@ -11,6 +11,8 @@ export const storiesSchema: CollectionSchema = {
   columns: [
     { name: 'title', storage: 'text', interpretation: 'plain', maxLength: 120 },
     { name: 'grade', storage: 'number', interpretation: 'plain' },
+    /** 'adventure' or 'mystery'; empty on older stories, which are adventures. */
+    { name: 'storyType', storage: 'text', interpretation: { kind: 'select', options: ['adventure', 'mystery'] } },
     { name: 'interests', storage: 'text', interpretation: { kind: 'json' } },
     {
       name: 'status',
@@ -23,6 +25,8 @@ export const storiesSchema: CollectionSchema = {
     { name: 'progressMessage', storage: 'text', interpretation: 'plain', maxLength: 200 },
     /** The story tree (StoryNode[] in heap order): pages, choices, questions. */
     { name: 'nodes', storage: 'text', interpretation: { kind: 'json' } },
+    /** Mysteries only: { kind, prompt, choices, answerIndex, explanation } (the reveal). */
+    { name: 'mystery', storage: 'text', interpretation: { kind: 'json' } },
     { name: 'imagePaths', storage: 'text', interpretation: { kind: 'json' } },
     { name: 'imageAlts', storage: 'text', interpretation: { kind: 'json' } },
     { name: 'imageLayout', storage: 'text', interpretation: 'plain', maxLength: 20 },
@@ -30,7 +34,7 @@ export const storiesSchema: CollectionSchema = {
     { name: 'paidBy', storage: 'text', interpretation: { kind: 'select', options: ['owner', 'reader'] } },
     /** Optional main characters the reader chose ([{ name, description }]). */
     { name: 'cast', storage: 'text', interpretation: { kind: 'json' } },
-    // Reader's own character descriptions + the writer's sheet (capped at 600).
+    // Reader's own character descriptions + the writer's sheet (parseStory caps it at 1000).
     { name: 'characters', storage: 'text', interpretation: 'plain', maxLength: 1000 },
     { name: 'scenes', storage: 'text', interpretation: { kind: 'json' } },
     { name: 'hiRes', storage: 'number', interpretation: { kind: 'boolean' } },
