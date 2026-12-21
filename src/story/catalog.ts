@@ -52,29 +52,29 @@ export const READING_LEVELS: ReadingLevel[] = [
 ]
 
 export interface Interest {
+  /** Also names its painted icon: public/art/topics/<id>.webp (scripts/paint-topics.py). */
   id: string
   label: string
-  emoji: string
 }
 
 /** Popular themes in picture books and early chapter books for ages 6-10. */
 export const INTERESTS: Interest[] = [
-  { id: 'dinosaurs', label: 'Dinosaurs', emoji: '🦕' },
-  { id: 'space', label: 'Outer space', emoji: '🚀' },
-  { id: 'animals', label: 'Animals', emoji: '🐶' },
-  { id: 'dragons', label: 'Dragons', emoji: '🐉' },
-  { id: 'ocean', label: 'Under the sea', emoji: '🐙' },
-  { id: 'magic', label: 'Fairies & magic', emoji: '🧚' },
-  { id: 'superheroes', label: 'Superheroes', emoji: '🦸' },
-  { id: 'pirates', label: 'Pirates', emoji: '🏴‍☠️' },
-  { id: 'robots', label: 'Robots', emoji: '🤖' },
-  { id: 'knights', label: 'Castles & knights', emoji: '🏰' },
-  { id: 'trucks', label: 'Trucks & trains', emoji: '🚂' },
-  { id: 'sports', label: 'Sports', emoji: '⚽' },
-  { id: 'bugs', label: 'Bugs', emoji: '🐞' },
-  { id: 'mystery', label: 'Mysteries', emoji: '🔍' },
-  { id: 'friendship', label: 'Friendship', emoji: '🤝' },
-  { id: 'jungle', label: 'Jungle adventure', emoji: '🦁' },
+  { id: 'dinosaurs', label: 'Dinosaurs' },
+  { id: 'space', label: 'Outer space' },
+  { id: 'animals', label: 'Animals' },
+  { id: 'dragons', label: 'Dragons' },
+  { id: 'ocean', label: 'Under the sea' },
+  { id: 'magic', label: 'Fairies & magic' },
+  { id: 'princesses', label: 'Princesses' },
+  { id: 'superheroes', label: 'Superheroes' },
+  { id: 'pirates', label: 'Pirates' },
+  { id: 'robots', label: 'Robots' },
+  { id: 'knights', label: 'Castles & knights' },
+  { id: 'trucks', label: 'Trucks & trains' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'bugs', label: 'Bugs' },
+  { id: 'friendship', label: 'Friendship' },
+  { id: 'jungle', label: 'Jungle adventure' },
 ]
 
 export const MAX_INTERESTS = 3
@@ -138,13 +138,12 @@ export type StoryType = 'adventure' | 'mystery'
 export interface StoryTypeOption {
   id: StoryType
   label: string
-  emoji: string
   blurb: string
 }
 
 export const STORY_TYPES: StoryTypeOption[] = [
-  { id: 'adventure', label: 'Adventure', emoji: '🗺️', blurb: 'Go somewhere new, solve problems, and choose where the story goes.' },
-  { id: 'mystery', label: 'Mystery', emoji: '🕵️', blurb: 'Look for clues, ask questions, and figure out who did it.' },
+  { id: 'adventure', label: 'Adventure', blurb: 'Go somewhere new, solve problems, and choose where the story goes.' },
+  { id: 'mystery', label: 'Mystery', blurb: 'Look for clues, ask questions, and figure out who did it.' },
 ]
 
 /**

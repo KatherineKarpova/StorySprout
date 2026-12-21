@@ -61,11 +61,14 @@
 
   /* StorySprout accents (values in themes.css; declared here so Tailwind
      generates bg-/text-/border- utilities for them). */
-  --color-coral: #e8613c;
-  --color-sky: #3b82c4;
-  /* Front page only: raincoat yellow and night-sky navy, from the sample art. */
-  --color-sun: #ffeb66;
-  --color-night: #1f2a54;
+  --color-coral: #b5284a;
+  --color-sky: #2f6fdc;
+  /* Raincoat yellow, the night the front page flies through, and the hill it
+     lands on. --color-night and --color-hill match the bottom edge of
+     public/art/town.webp and hill.webp, so the painting runs into the page. */
+  --color-sun: #ffd84d;
+  --color-night: #17256e;
+  --color-hill: #1c5a63;
 
   /*
    * Shadows — slate (default). Each theme in themes.css tunes these.
@@ -181,8 +184,15 @@
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Fredoka', 'Atkinson Hyperlegible', 'Verdana', sans-serif;
-    letter-spacing: -0.01em;
+    font-family: 'Sansita', 'Atkinson Hyperlegible', 'Verdana', sans-serif;
+    font-weight: 700;
+  }
+
+  /* Film-title lettering, for the big lines grown-ups read. Anything a child
+     has to read stays in upright Sansita or Atkinson Hyperlegible. */
+  .font-title {
+    font-family: 'Sansita Swashed', 'Sansita', 'Verdana', sans-serif;
+    font-weight: 700;
   }
 
   /* Scrollbar styling */
@@ -255,10 +265,79 @@
 @keyframes sprout-page { 0% { opacity: 0; transform: translateX(14px) } 100% { opacity: 1; transform: none } }
 .sprout-page { animation: sprout-page .3s ease-out both; }
 .sprout-shimmer {
-  background: linear-gradient(90deg, var(--color-muted) 25%, #fff3dc 50%, var(--color-muted) 75%);
+  background: linear-gradient(90deg, var(--color-muted) 25%, #f6fbff 50%, var(--color-muted) 75%);
   background-size: 200% 100%;
   animation: sprout-shimmer 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .sprout-bob, .sprout-pop, .sprout-page, .sprout-shimmer { animation: none; }
+}
+
+/* ── Painted scenes (public/art/, made by scripts/paint-backgrounds.py) ── */
+
+/* The morning sky behind the bookshelf, the picker and the reader. */
+.art-morning { background: var(--color-background) url('/art/morning.webp') center / cover no-repeat; }
+
+/* A section whose top edge is brushed over the one before it. */
+.art-edge { position: relative; }
+.art-edge::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: clamp(28px, 4.5vw, 72px);
+  background: inherit;
+  mask: url('/art/edge.webp') center / 100% 100% no-repeat;
+}
+
+/* Night to morning: the page comes up through a bank of clouds. */
+.art-clouds { position: relative; }
+.art-clouds::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: clamp(70px, 11.8vw, 200px);
+  background: inherit;
+  mask: url('/art/cloudbank.webp') center bottom / 100% 100% no-repeat;
+}
+
+/* The same brush on the bottom edge, for a section followed by a painting. */
+.art-edge-below { position: relative; }
+.art-edge-below::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% - 1px) 0 auto;
+  height: clamp(28px, 4.5vw, 72px);
+  background: inherit;
+  mask: url('/art/edge.webp') center / 100% 100% no-repeat;
+  transform: scale(-1, -1);
+}
+
+/* A picture painted out to its own rough edge. */
+.art-frame { mask: url('/art/frame.webp') center / 100% 100% no-repeat; }
+
+/* The flight: riders rise and dip, the fairy keeps her own time. */
+@keyframes flight-ride { 0%, 100% { transform: translateY(0) rotate(-1.5deg) } 50% { transform: translateY(-14px) rotate(1deg) } }
+@keyframes flight-pip { 0%, 100% { transform: translate(0, 0) } 40% { transform: translate(10px, -16px) } 70% { transform: translate(-6px, 6px) } }
+.flight-ride { animation: flight-ride 7s ease-in-out infinite; }
+.flight-pip { animation: flight-pip 5.3s ease-in-out infinite; }
+
+/* The one big moment: they take off from Lila's street and cross the moon. */
+@keyframes flight-takeoff {
+  0% { transform: translate(-78%, 74%) scale(0.12) rotate(-14deg) }
+  60% { transform: translate(-10%, 4%) scale(0.86) rotate(-7deg) }
+  100% { transform: none }
+}
+.flight-takeoff { animation: flight-takeoff 2.1s cubic-bezier(0.3, 0.6, 0.25, 1) both; }
+
+/* The multiplane camera: painted layers on separate sheets of glass, so near
+   ones pass faster than far ones. Tied to scrolling where the browser can. */
+@supports (animation-timeline: scroll(root)) {
+  @keyframes plane-far { to { transform: translateY(150px) } }
+  @keyframes plane-mid { to { transform: translateY(80px) } }
+  .plane-far { animation: plane-far linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
+  .plane-mid { animation: plane-mid linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-ride, .flight-pip, .flight-takeoff, .plane-far, .plane-mid { animation: none; }
 }

@@ -76,7 +76,7 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
 
   if (done) {
     return (
-      <section className="sprout-pop rounded-3xl border-2 border-border bg-card p-6 text-center sm:p-10" data-testid="quiz-done">
+      <section className="sprout-pop rounded-2xl bg-card p-6 text-center shadow-[0_18px_34px_-18px_rgba(20,40,120,0.55)] sm:p-10" data-testid="quiz-done">
         {saveAttempt && (
           <SaveAttempt
             key={round}
@@ -85,7 +85,7 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
         )}
         <div className="flex flex-wrap justify-center gap-1.5" aria-hidden>
           {Array.from({ length: total }, (_, i) => (
-            <Star key={i} className={cn('h-10 w-10', i < correct ? 'fill-[#f5b301] text-[#f5b301]' : 'text-border')} />
+            <Star key={i} className={cn('h-10 w-10', i < correct ? 'fill-[#ffcf33] text-[#c98a00]' : 'text-border')} />
           ))}
         </div>
         <h2 className="mt-4 text-3xl font-semibold text-foreground">
@@ -95,12 +95,12 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
           {correct} out of {total} right.{solved && ' You solved the mystery, too!'}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button variant="outline" size="lg" className="rounded-full" onClick={restart}>
+          <Button variant="outline" size="lg" className="rounded-xl" onClick={restart}>
             <RotateCcw aria-hidden /> Try the questions again
           </Button>
           <Link
             to={newStoryHref}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
           >
             Make a new story
           </Link>
@@ -114,11 +114,11 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
   const right = picked !== null && picked === q.answerIndex
 
   return (
-    <section className="rounded-3xl border-2 border-border bg-card p-6 sm:p-8" aria-live="polite" data-testid="quiz">
+    <section className="rounded-2xl bg-card p-6 shadow-[0_18px_34px_-18px_rgba(20,40,120,0.55)] sm:p-8" aria-live="polite" data-testid="quiz">
       <div className="flex items-center justify-between">
-        <span className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-[15px] font-bold text-coral">
           {labelFor(q)}
-          {q.kind !== 'mystery' && ` · ${step + 1 - extra} of ${total}`}
+          {q.kind !== 'mystery' && ` Question ${step + 1 - extra} of ${total}`}
         </span>
         <div className="flex gap-1.5" aria-hidden>
           {questions.map((_, i) => (
@@ -136,17 +136,17 @@ export function Quiz({ storyId, path, questions, newStoryHref, saveAttempt = tru
           <p className="font-display text-xl font-semibold text-foreground">
             {q.kind === 'mystery'
               ? right
-                ? 'You solved the mystery! 🕵️'
+                ? 'You solved the mystery!'
                 : 'Good detective work! Here is what really happened.'
               : right
-                ? 'Yes! You got it! 🎉'
+                ? 'Yes! You got it!'
                 : 'Nice try! Here is the answer.'}
           </p>
           {q.explanation && <p className="mt-1.5 text-[17px] text-foreground">{q.explanation}</p>}
         </div>
       )}
       {picked !== null && (
-        <Button size="lg" className="mt-4 rounded-full px-8 font-semibold" onClick={next} data-testid="quiz-next">
+        <Button size="lg" className="mt-4 rounded-xl px-8 font-semibold" onClick={next} data-testid="quiz-next">
           {step + 1 < questions.length ? 'Next question' : 'See my stars'}
         </Button>
       )}

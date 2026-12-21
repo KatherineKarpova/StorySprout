@@ -73,9 +73,9 @@ const SPREADS: Record<SpreadId, [PreviewPage, PreviewPage]> = {
   ],
 }
 
-const OPTIONS: { to: SpreadId; label: string }[] = [
-  { to: 'sky', label: 'Ride Moss up into the sky.' },
-  { to: 'garden', label: 'Follow Pip into the fairy garden.' },
+const OPTIONS: { to: SpreadId; label: string; picture: string }[] = [
+  { to: 'sky', label: 'Ride Moss up into the sky.', picture: 'sky' },
+  { to: 'garden', label: 'Follow Pip into the fairy garden.', picture: 'garden' },
 ]
 
 export function BookPreview() {
@@ -84,8 +84,8 @@ export function BookPreview() {
 
   return (
     <div data-testid="book-preview">
-      {/* Navy boards, white pages, a fold down the middle. */}
-      <div className="rounded-lg bg-night p-2 sm:p-3">
+      {/* Moon-yellow boards, white pages, a fold down the middle. */}
+      <div className="rounded-xl bg-sun p-2 text-night shadow-[0_30px_60px_-20px_rgba(5,10,50,0.8)] sm:p-3.5">
         <div key={at} className="sprout-page grid bg-white sm:grid-cols-2" aria-live="polite">
           {SPREADS[at].map((page, i) => (
             <div
@@ -103,7 +103,7 @@ export function BookPreview() {
                 height={720}
                 className="aspect-[5/4] w-full object-cover"
               />
-              <p className="px-5 pb-3 pt-4 text-[17px] leading-[1.55]">{page.text}</p>
+              <p className="px-5 pb-3 pt-5 text-[18px] leading-[1.6] lg:px-8 lg:text-[20px]">{page.text}</p>
               <p className="mt-auto pb-3 text-center text-sm" aria-hidden>
                 {firstPage + i}
               </p>
@@ -113,8 +113,8 @@ export function BookPreview() {
       </div>
 
       {at === 'start' ? (
-        <div className="mt-5">
-          <p className="font-display text-xl font-semibold">What should Lila do next?</p>
+        <div className="mt-8">
+          <p className="font-title text-3xl text-[#ffee9f] sm:text-4xl">What should Lila do next?</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {OPTIONS.map((o) => (
               <button
@@ -122,16 +122,17 @@ export function BookPreview() {
                 type="button"
                 data-testid={`preview-${o.to}`}
                 onClick={() => setAt(o.to)}
-                className="cursor-pointer rounded-lg border-2 border-night bg-white px-4 py-3 text-left text-[17px] font-bold transition-colors hover:bg-night hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky"
+                className="flex cursor-pointer items-center gap-4 overflow-hidden rounded-xl bg-white pr-4 text-left text-[18px] font-bold text-night transition-colors hover:bg-sun focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
               >
+                <img src={`/landing/${o.picture}.webp`} alt="" width={720} height={720} className="h-24 w-28 shrink-0 object-cover" />
                 {o.label}
               </button>
             ))}
           </div>
         </div>
       ) : (
-        <div className="mt-5 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-[17px]">
-          <Link to="/demo" className="font-display text-xl font-semibold underline decoration-2 underline-offset-4 hover:decoration-4">
+        <div className="mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-[17px]">
+          <Link to="/demo" className="font-title text-3xl text-[#ffee9f] underline decoration-2 underline-offset-4 hover:decoration-4">
             Read the rest of Lila's story
           </Link>
           <button type="button" onClick={() => setAt('start')} className="cursor-pointer underline underline-offset-4">

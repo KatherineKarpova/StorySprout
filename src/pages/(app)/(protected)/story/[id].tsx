@@ -12,6 +12,7 @@ import { ArrowLeft, ImageUp, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { runAction } from '@/lib/actions'
 import { INTERESTS, interestLabel, type StoryRecord } from '@/story/catalog'
+import { Flight } from '@/components/art/NightFlight'
 import { Reader } from '@/components/story/Reader'
 import { stopAll } from '@/components/story/speech'
 
@@ -75,19 +76,17 @@ export default function StoryPage() {
   if (s.status === 'failed' || stuck) {
     return (
       <CenteredNote>
-        <span className="block text-5xl" aria-hidden>
-          🙈
-        </span>
+        <img src="/art/moss.webp" alt="" className="mx-auto h-36 w-auto" />
         <span className="mt-3 block font-display text-2xl font-semibold text-foreground">Oops! This story got stuck.</span>
         <span className="mt-2 block">{s.error || 'Something went wrong while writing it.'}</span>
         <span className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             to={retryHref}
-            className="inline-flex h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+            className="inline-flex h-12 items-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
           >
             Try again
           </Link>
-          <Button variant="ghost" loading={deleting} onClick={remove} className="h-12 rounded-full px-5">
+          <Button variant="ghost" loading={deleting} onClick={remove} className="h-12 rounded-xl px-5">
             <Trash2 className="h-4 w-4" aria-hidden /> Remove it
           </Button>
         </span>
@@ -104,10 +103,10 @@ export default function StoryPage() {
         <span className="block font-display text-2xl font-semibold text-foreground">This story is from an older StorySprout.</span>
         <span className="mt-2 block">Stories are choose-your-own-adventures now! Make a new one, or remove this one.</span>
         <span className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link to={retryHref} className="inline-flex h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground">
+          <Link to={retryHref} className="inline-flex h-12 items-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground">
             Make a new one
           </Link>
-          <Button variant="ghost" loading={deleting} onClick={remove} className="h-12 rounded-full px-5">
+          <Button variant="ghost" loading={deleting} onClick={remove} className="h-12 rounded-xl px-5">
             <Trash2 className="h-4 w-4" aria-hidden /> Remove it
           </Button>
         </span>
@@ -174,7 +173,7 @@ export default function StoryPage() {
 function Progress({ status, message }: { status: StoryRecord['status']; message: string }) {
   const at = Math.max(0, STAGES.findIndex((st) => st.key === status))
   return (
-    <div className="mt-5 rounded-2xl bg-card p-4 shadow-[0_6px_18px_-8px_rgba(90,60,20,0.18)]" role="status" data-testid="story-progress">
+    <div className="mt-5 rounded-2xl bg-card p-4 shadow-[0_6px_18px_-8px_rgba(20,40,120,0.18)]" role="status" data-testid="story-progress">
       <div className="flex gap-2">
         {STAGES.map((st, i) => (
           <div key={st.key} className="flex-1">
@@ -190,11 +189,9 @@ function Progress({ status, message }: { status: StoryRecord['status']; message:
 
 function WritingPlaceholder({ interests, mystery }: { interests: string[]; mystery: boolean }) {
   return (
-    <div className="mt-16 text-center">
-      <div className="sprout-bob text-7xl" aria-hidden>
-        ✏️
-      </div>
-      <p className="mt-6 font-display text-3xl font-semibold text-foreground">Writing your story…</p>
+    <div className="mt-10 text-center">
+      <Flight className="mx-auto w-64 sm:w-80" />
+      <p className="mt-6 font-display text-4xl text-foreground">Writing your story…</p>
       {interests.length > 0 && (
         <p className="mt-2 text-lg text-muted-foreground">A brand-new {mystery ? 'mystery' : 'adventure'} about {interests.join(' and ')}.</p>
       )}
@@ -255,7 +252,7 @@ function RedrawPictures({
     <div className="mx-auto mt-12 max-w-xl rounded-2xl border-2 border-dashed border-border p-4 text-center text-[15px]">
       <p className="font-semibold text-foreground">Owner tools{redrawn && ' · pictures redrawn at 2K'}</p>
       {!open ? (
-        <Button variant="outline" size="sm" className="mt-2 rounded-full" onClick={() => setOpen(true)} data-testid="open-redraw">
+        <Button variant="outline" size="sm" className="mt-2 rounded-xl" onClick={() => setOpen(true)} data-testid="open-redraw">
           <ImageUp aria-hidden /> Redraw pictures
         </Button>
       ) : (

@@ -42,13 +42,13 @@ export function Reader({ story, storyId, newStoryHref, saveAttempt = true }: Pro
   return (
     <>
       <header className="mt-2 text-center">
-        <p className="text-[15px] font-semibold text-coral">{levelFor(s.grade).label} · {mystery ? 'Solve the mystery' : 'Choose your own adventure'}</p>
-        <h1 className="text-2xl font-semibold text-foreground sm:text-3xl" data-testid="story-title">
+        <p className="text-[15px] font-semibold text-coral">{levelFor(s.grade).label} {mystery ? 'mystery to solve' : 'choose-your-own adventure'}</p>
+        <h1 className="text-3xl text-foreground sm:text-4xl" data-testid="story-title">
           {s.title}
         </h1>
       </header>
 
-      <div className="mt-3">
+      <div className="mt-5">
         {phase === 'reading' ? (
           <Book
             story={s}

@@ -37,7 +37,7 @@ export default function DemoPage() {
           <Sparkles className="mr-1.5 inline h-4 w-4" aria-hidden />
           A sample story. {isSignedIn ? 'Make' : 'Sign in to make'} your own about anything you like!
         </p>
-        <Link to="/new" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+        <Link to="/new" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
           Make my story
         </Link>
       </div>

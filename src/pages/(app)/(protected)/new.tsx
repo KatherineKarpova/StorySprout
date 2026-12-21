@@ -164,12 +164,12 @@ export default function NewStoryPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:pt-12">
-      <h1 className="text-3xl font-semibold text-foreground sm:text-4xl">Let's make a story!</h1>
+      <h1 className="text-4xl text-foreground sm:text-5xl">Let's make a story!</h1>
       <p className="mt-2 text-lg text-muted-foreground">Pick how you read, pick a kind of story, then pick what you love.</p>
 
       {/* ── Step 1: reading level ─────────────────────────────────── */}
       <fieldset className="mt-10">
-        <legend className="font-display text-xl font-semibold text-foreground">
+        <legend className="flex items-center font-display text-2xl text-foreground sm:text-3xl">
           <StepDot n={1} /> How do you read?
         </legend>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -183,9 +183,9 @@ export default function NewStoryPage() {
                 data-testid={`grade-${level.grade}`}
                 onClick={() => setGrade(level.grade)}
                 className={cn(
-                  'rounded-2xl border-2 bg-card p-5 text-left transition-all',
+                  'flex flex-col rounded-2xl border-[3px] bg-card p-5 text-left transition-all',
                   on
-                    ? 'border-primary shadow-[0_0_0_4px_rgba(47,125,79,0.15)]'
+                    ? 'border-primary shadow-[0_0_0_4px_rgba(36,80,192,0.22)]'
                     : 'border-border hover:border-primary/50',
                 )}
               >
@@ -202,7 +202,7 @@ export default function NewStoryPage() {
 
       {/* ── Step 2: adventure or mystery ───────────────────────────── */}
       <fieldset className="mt-12">
-        <legend className="font-display text-xl font-semibold text-foreground">
+        <legend className="flex items-center font-display text-2xl text-foreground sm:text-3xl">
           <StepDot n={2} /> What kind of story?
         </legend>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -216,19 +216,28 @@ export default function NewStoryPage() {
                 data-testid={`type-${t.id}`}
                 onClick={() => setStoryType(t.id)}
                 className={cn(
-                  'rounded-2xl border-2 bg-card p-5 text-left transition-all',
+                  'flex flex-col overflow-hidden rounded-2xl border-[3px] bg-card text-left transition-all',
                   on
-                    ? 'border-primary shadow-[0_0_0_4px_rgba(47,125,79,0.15)]'
+                    ? 'border-primary shadow-[0_0_0_4px_rgba(36,80,192,0.22)]'
                     : 'border-border hover:border-primary/50',
                 )}
               >
-                <span className="flex items-center gap-2 font-display text-2xl font-semibold text-foreground">
-                  <span aria-hidden className="text-2xl leading-none">
-                    {t.emoji}
-                  </span>
-                  {t.label}
+                {/* Day for an adventure, a lamplit clue for a mystery. */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative block h-36 w-full shrink-0 overflow-hidden bg-[url('/art/two-ways.webp')]",
+                    t.id === 'mystery' ? 'bg-[length:780px_auto] bg-[86%_88%]' : 'bg-[length:960px_auto] bg-[0%_70%]',
+                  )}
+                >
+                  {t.id === 'adventure' && (
+                    <img src="/art/riders.webp" alt="" className="absolute left-1/2 top-1 h-32 w-auto -translate-x-1/2" />
+                  )}
                 </span>
-                <p className="mt-1.5 text-[15px] text-muted-foreground">{t.blurb}</p>
+                <span className="block p-5 pt-4">
+                  <span className="block font-display text-2xl text-foreground">{t.label}</span>
+                  <span className="mt-1.5 block text-[15px] text-muted-foreground">{t.blurb}</span>
+                </span>
               </button>
             )
           })}
@@ -237,7 +246,7 @@ export default function NewStoryPage() {
 
       {/* ── Step 3: interests ─────────────────────────────────────── */}
       <fieldset className="mt-12">
-        <legend className="font-display text-xl font-semibold text-foreground">
+        <legend className="flex items-center font-display text-2xl text-foreground sm:text-3xl">
           <StepDot n={3} /> What should it be about?
         </legend>
         <p className="mt-1 text-[15px] text-muted-foreground" aria-live="polite">
@@ -259,16 +268,14 @@ export default function NewStoryPage() {
                 disabled={!on && full}
                 onClick={() => toggle(it.id)}
                 className={cn(
-                  'flex items-center gap-2 rounded-full border-2 px-4 py-2.5 text-[16px] font-semibold transition-all',
+                  'flex items-center gap-2.5 rounded-xl border-2 py-1.5 pl-2.5 pr-4 text-[16px] font-semibold transition-all',
                   on
-                    ? 'border-coral bg-secondary text-secondary-foreground'
-                    : 'border-border bg-card text-foreground hover:border-coral/60',
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-border bg-card text-foreground hover:border-primary/60',
                   !on && full && 'opacity-40',
                 )}
               >
-                <span aria-hidden className="text-xl leading-none">
-                  {it.emoji}
-                </span>
+                <TopicIcon id={it.id} />
                 {it.label}
               </button>
             )
@@ -280,11 +287,9 @@ export default function NewStoryPage() {
               aria-pressed
               aria-label={`Remove ${c}`}
               onClick={() => setCustoms((cur) => cur.filter((x) => x !== c))}
-              className="flex items-center gap-2 rounded-full border-2 border-coral bg-secondary px-4 py-2.5 text-[16px] font-semibold text-secondary-foreground"
+              className="flex items-center gap-2.5 rounded-xl border-2 border-primary bg-accent py-1.5 pl-2.5 pr-4 text-[16px] font-semibold text-accent-foreground"
             >
-              <span aria-hidden className="text-xl leading-none">
-                ✨
-              </span>
+              <TopicIcon id="idea" />
               {c}
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -318,7 +323,7 @@ export default function NewStoryPage() {
                 }
               }}
               placeholder={full ? `You picked ${MAX_INTERESTS}! Remove one to add more.` : 'volcanoes, my cat Pepper, baking cookies…'}
-              className="h-14 w-full rounded-full border-2 border-input bg-card pl-12 pr-5 text-[17px] text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
+              className="h-14 w-full rounded-xl border-2 border-input bg-card pl-12 pr-5 text-[17px] text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
             />
           </div>
           <Button
@@ -326,7 +331,7 @@ export default function NewStoryPage() {
             variant="outline"
             onClick={addCustom}
             disabled={full || !draft.trim()}
-            className="h-14 rounded-full border-2 px-5 text-[16px] font-semibold"
+            className="h-14 rounded-xl border-2 px-5 text-[16px] font-semibold"
           >
             <Plus aria-hidden /> Add
           </Button>
@@ -335,8 +340,8 @@ export default function NewStoryPage() {
 
       {/* ── Step 4: main characters (optional) ───────────────────── */}
       <fieldset className="mt-12">
-        <legend className="font-display text-xl font-semibold text-foreground">
-          <StepDot n={4} /> Who's in the story? <span className="text-muted-foreground">(optional)</span>
+        <legend className="flex items-center font-display text-2xl text-foreground sm:text-3xl">
+          <StepDot n={4} /> Who's in the story? <span className="ml-2 text-xl text-muted-foreground">(optional)</span>
         </legend>
         <p className="mt-1 text-[15px] text-muted-foreground">
           Add up to {MAX_CAST} main characters: you, a pet, a friend, anyone! The first one is the hero.
@@ -358,7 +363,7 @@ export default function NewStoryPage() {
                 onChange={(e) => setCast((cur) => cur.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
                 onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                 placeholder={i === 0 ? 'Name, e.g. Sage' : 'Name, e.g. Rosie'}
-                className="h-12 w-full rounded-full border-2 border-input bg-background px-4 text-[16px] text-foreground outline-none focus:border-primary sm:w-44"
+                className="h-12 w-full rounded-xl border-2 border-input bg-background px-4 text-[16px] text-foreground outline-none focus:border-primary sm:w-44"
               />
               <textarea
                 rows={3}
@@ -380,7 +385,7 @@ export default function NewStoryPage() {
                 type="button"
                 variant="ghost"
                 aria-label={`Remove character ${i + 1}`}
-                className="h-12 rounded-full"
+                className="h-12 rounded-xl"
                 onClick={() => setCast((cur) => cur.filter((_, k) => k !== i))}
               >
                 <X aria-hidden />
@@ -393,7 +398,7 @@ export default function NewStoryPage() {
             type="button"
             variant="outline"
             data-testid="add-character"
-            className="mt-3 h-12 rounded-full border-2 px-5 text-[16px] font-semibold"
+            className="mt-3 h-12 rounded-xl border-2 px-5 text-[16px] font-semibold"
             onClick={() => setCast((cur) => [...cur, { name: '', description: '' }])}
           >
             <Plus aria-hidden /> Add a character
@@ -413,7 +418,7 @@ export default function NewStoryPage() {
           disabled={!canGo}
           loading={busy}
           data-testid="make-story"
-          className="h-14 rounded-full px-8 text-lg font-semibold"
+          className="h-14 rounded-xl px-8 text-lg font-semibold"
         >
           {!busy && <Sparkles aria-hidden />}
           {busy ? 'Starting…' : 'Make my story'}
@@ -439,12 +444,12 @@ export default function NewStoryPage() {
                 type="button"
                 loading={busy}
                 data-testid="use-my-credits"
-                className="rounded-full px-6 font-semibold"
+                className="rounded-xl px-6 font-semibold"
                 onClick={() => start(askToPay, true).then(() => setAskToPay(null))}
               >
                 Yes, use my credits
               </Button>
-              <Button type="button" variant="ghost" className="rounded-full" onClick={() => setAskToPay(null)}>
+              <Button type="button" variant="ghost" className="rounded-xl" onClick={() => setAskToPay(null)}>
                 Not now
               </Button>
             </div>
@@ -460,11 +465,16 @@ export default function NewStoryPage() {
   )
 }
 
+/** A topic's painted picture. The label next to it says what it is. */
+function TopicIcon({ id }: { id: string }) {
+  return <img src={`/art/topics/${id}.webp`} alt="" width={160} height={160} className="h-11 w-11 shrink-0" />
+}
+
 function StepDot({ n }: { n: number }) {
   return (
     <span
       aria-hidden
-      className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
+      className="mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun pt-0.5 text-xl text-night"
     >
       {n}
     </span>

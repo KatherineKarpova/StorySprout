@@ -155,7 +155,7 @@ export function Book({ story, choices, quizSize, onChoose, onFinish }: Props) {
           key={index}
           data-testid="book"
           className={cn(
-            'sprout-pop relative flex overflow-hidden rounded-[1.75rem] border-2 border-border bg-card shadow-[0_18px_40px_-18px_rgba(90,60,20,0.35)]',
+            'sprout-pop relative flex overflow-hidden rounded-2xl bg-card shadow-[0_0_0_8px_var(--color-sun),0_26px_44px_-14px_rgba(20,40,120,0.6)]',
             !wide && 'min-w-0 flex-1',
           )}
         >
@@ -257,7 +257,7 @@ function ChoiceSpread({
   if (!choice) return null
   return (
     <div style={style} className="flex flex-col items-center justify-center gap-5 p-5 sm:p-10" data-testid="choice">
-      <p className="font-display text-sm font-semibold uppercase tracking-wider text-coral">You choose!</p>
+      <p className="font-title text-2xl text-coral">You choose!</p>
       <h2 className="text-center text-2xl font-semibold text-foreground sm:text-3xl">{choice.prompt}</h2>
       <div className={cn('grid w-full gap-4', wide ? 'grid-cols-2' : 'grid-cols-1')}>
         {choice.options.map((label, o) => {
@@ -271,7 +271,7 @@ function ChoiceSpread({
               aria-pressed={on}
               className={cn(
                 'overflow-hidden rounded-2xl border-4 bg-background text-left transition-all hover:-translate-y-0.5',
-                on ? 'border-primary shadow-[0_0_0_4px_rgba(47,125,79,0.15)]' : 'border-border hover:border-primary/60',
+                on ? 'border-primary shadow-[0_0_0_4px_rgba(36,80,192,0.22)]' : 'border-border hover:border-primary/60',
               )}
             >
               {grid && next && (
@@ -328,29 +328,29 @@ function EndSpread({
           grid={grid}
           index={picture}
           alt={story.imageAlts?.[picture] ?? ''}
-          className="aspect-square w-full max-w-[min(24rem,40%)] rounded-2xl shadow-[0_8px_24px_-12px_rgba(90,60,20,0.4)]"
+          className="aspect-square w-full max-w-[min(24rem,40%)] rounded-2xl shadow-[0_8px_24px_-12px_rgba(20,40,120,0.4)]"
         />
       )}
       {storyTypeOf(story) === 'mystery' && story.mystery ? (
         <>
-          <p className="font-display text-4xl font-semibold text-primary">Can you solve it?</p>
+          <p className="font-title text-5xl text-primary">Can you solve it?</p>
           <p className="text-lg text-muted-foreground">
             {story.mystery.prompt} Make your guess, then answer {quizSize - 1} reading comprehension questions.
           </p>
         </>
       ) : (
         <>
-          <p className="font-display text-5xl font-semibold text-primary">The End</p>
+          <p className="font-title text-7xl text-primary">The End</p>
           <p className="text-lg text-muted-foreground">
             Great reading! Ready for {quizSize} reading comprehension question{quizSize === 1 ? '' : 's'}?
           </p>
         </>
       )}
       <div className="flex flex-wrap justify-center gap-3">
-        <Button size="lg" className="h-14 rounded-full px-8 text-lg font-semibold" onClick={onQuiz} data-testid="start-quiz">
+        <Button size="lg" className="h-14 rounded-xl px-8 text-lg font-semibold" onClick={onQuiz} data-testid="start-quiz">
           Let's go!
         </Button>
-        <Button variant="outline" size="lg" className="h-14 rounded-full px-6 text-[16px] font-semibold" onClick={onOtherPath}>
+        <Button variant="outline" size="lg" className="h-14 rounded-xl px-6 text-[16px] font-semibold" onClick={onOtherPath}>
           <RotateCcw aria-hidden /> Try the other path
         </Button>
       </div>

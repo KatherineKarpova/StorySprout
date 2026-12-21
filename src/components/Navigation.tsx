@@ -58,8 +58,8 @@ export default function Navigation() {
         to={item.path}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'rounded-full px-4 py-1.5 text-[15px] font-semibold transition-colors',
-          active ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+          'border-b-[3px] px-1 py-1 text-[16px] font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white',
+          active ? 'border-sun text-sun' : 'border-transparent text-white hover:border-white/50',
         )}
       >
         {item.label}
@@ -69,23 +69,23 @@ export default function Navigation() {
 
   return (
     <>
-      <nav data-testid="app-navigation" className="border-b border-border bg-background">
+      <nav data-testid="app-navigation" className="relative z-10 bg-night text-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4">
-          <Link to="/home" className="font-display flex items-center gap-1.5 text-xl font-semibold text-primary">
-            <Logo className="h-8 w-8" />
+          <Link to="/home" className="font-title mr-4 flex items-center gap-2 text-2xl text-white">
+            <Logo className="h-9 w-9" />
             StorySprout
           </Link>
 
-          <div className="hidden items-center md:flex">{visibleNav.map(navLink)}</div>
+          <div className="hidden items-center gap-6 md:flex">{visibleNav.map(navLink)}</div>
 
           <div className="flex-1" />
 
           {!isLoaded ? null : isSignedIn && !profileReady ? (
             /* Signed in, profile still loading — skeleton pill, never the
                Sign in button (that would offer sign-in to a signed-in user). */
-            <div className="flex items-center gap-2 rounded-full border border-border bg-card/60 py-1 pl-1 pr-2.5">
-              <div className="h-6 w-6 animate-pulse rounded-full bg-muted" />
-              <div className="hidden h-4 w-20 animate-pulse rounded-md bg-muted sm:block" />
+            <div className="flex items-center gap-2 rounded-full border border-white/30 bg-white/10 py-1 pl-1 pr-2.5">
+              <div className="h-6 w-6 animate-pulse rounded-full bg-white/30" />
+              <div className="hidden h-4 w-20 animate-pulse rounded-md bg-white/30 sm:block" />
             </div>
           ) : isSignedIn && user ? (
             <DropdownMenu>
@@ -93,7 +93,7 @@ export default function Navigation() {
                 render={
                   <button
                     aria-label="Account menu"
-                    className="group flex items-center gap-2 rounded-full border border-border bg-card/60 py-1 pl-1 pr-2.5 text-sm transition-colors hover:bg-card"
+                    className="group flex items-center gap-2 rounded-full border border-white/30 bg-white/10 py-1 pl-1 pr-2.5 text-sm transition-colors hover:bg-white/20"
                   >
                     <Avatar className="h-6 w-6 ring-1 ring-inset ring-border">
                       <AvatarImage src={user.imageUrl ?? undefined} referrerPolicy="no-referrer" />
@@ -103,12 +103,12 @@ export default function Navigation() {
                     </Avatar>
                     <span
                       data-testid="nav-user-name"
-                      className="hidden max-w-[140px] truncate text-foreground sm:inline"
+                      className="hidden max-w-[140px] truncate text-white sm:inline"
                     >
                       {user.name || user.email}
                     </span>
                     <ChevronDown
-                      className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 group-data-[popup-open]:rotate-180"
+                      className="h-3.5 w-3.5 text-white/80 transition-transform duration-150 group-data-[popup-open]:rotate-180"
                       aria-hidden
                     />
                   </button>
@@ -137,14 +137,14 @@ export default function Navigation() {
             <button
               data-testid="nav-sign-in-button"
               onClick={() => setShowAuthModal(true)}
-              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              className="rounded-xl bg-sun px-4 py-2 text-[15px] font-bold text-night transition-colors hover:bg-[#ffe98f] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
             >
               Sign in
             </button>
           )}
 
           <button
-            className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground md:hidden"
+            className="inline-flex h-8 w-8 items-center justify-center text-white md:hidden"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
@@ -154,7 +154,7 @@ export default function Navigation() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="flex flex-col border-t border-border px-2 py-2 md:hidden">
+          <div className="flex flex-col items-start gap-2 border-t border-white/20 px-4 py-3 md:hidden">
             {visibleNav.map(navLink)}
           </div>
         )}

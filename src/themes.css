@@ -1,35 +1,37 @@
 /*
- * StorySprout theme — "meadow": warm storybook paper, sprout green, coral.
- * Applied via <html data-theme="meadow"> in index.html. Contrast checked for
- * body text (foreground on background ≈ 13:1) and primary buttons (≈ 5:1),
- * because the readers are still learning letters.
+ * StorySprout theme: "moonlight". The colors of a hand-painted night flight:
+ * ultramarine sky, moon yellow, morning blue, rose. Lila's yellow raincoat is
+ * the reason the sky is blue. Applied via <html data-theme="moonlight"> in
+ * index.html. Contrast checked, because the readers are still learning
+ * letters: text on background 12:1, on cards 15:1, primary buttons 7:1.
  */
-[data-theme="meadow"] {
+[data-theme="moonlight"] {
   color-scheme: light;
-  --color-background: #fff8ec;
-  --color-foreground: #2a2838;
+  --color-background: #d3ecfb;
+  --color-foreground: #16205a;
   --color-card: #ffffff;
-  --color-card-foreground: #2a2838;
+  --color-card-foreground: #16205a;
   --color-popover: #ffffff;
-  --color-popover-foreground: #2a2838;
-  --color-primary: #2f7d4f;
+  --color-popover-foreground: #16205a;
+  --color-primary: #2450c0;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #ffe3d3;
-  --color-secondary-foreground: #7a2e12;
-  --color-muted: #f6ecd9;
-  --color-muted-foreground: #6b6577;
-  --color-accent: #fff0c2;
-  --color-accent-foreground: #5a4200;
-  --color-destructive: #c2410c;
+  --color-secondary: #ffe3ea;
+  --color-secondary-foreground: #8c1f3d;
+  --color-muted: #e3effb;
+  --color-muted-foreground: #46527f;
+  --color-accent: #ffe169;
+  --color-accent-foreground: #16205a;
+  --color-destructive: #b3261e;
   --color-destructive-foreground: #ffffff;
-  --color-border: #ead9bd;
-  --color-input: #e2cfae;
-  --color-ring: #2f7d4f;
-  --radius: 1rem;
-  --shadow-card: 0 1px 0 0 #ead9bd, 0 6px 18px -8px rgba(90, 60, 20, 0.18);
-  --shadow-card-hover: 0 1px 0 0 #ead9bd, 0 10px 24px -8px rgba(90, 60, 20, 0.26);
-  --color-shell: #fff8ec;
+  --color-border: #a9c9ea;
+  --color-input: #6f95c8;
+  --color-ring: #2450c0;
+  --radius: 0.75rem;
+  --shadow-card: 0 6px 18px -8px rgba(20, 40, 120, 0.25);
+  --shadow-card-hover: 0 10px 24px -8px rgba(20, 40, 120, 0.35);
+  --color-shell: #d3ecfb;
   --color-shell-panel: #ffffff;
-  --color-coral: #e8613c;
-  --color-sky: #3b82c4;
+  /* Small labels and "not this one" marks. */
+  --color-coral: #b5284a;
+  --color-sky: #2f6fdc;
 }
