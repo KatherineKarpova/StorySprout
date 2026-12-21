@@ -8,6 +8,8 @@ A child picks a reading level, an adventure or a mystery, and up to three topics
 
 Built on [DeepSpace](https://docs.deep.space) (Cloudflare Workers + Durable Objects) as a build exercise.
 
+**Stack:** React 19 and TypeScript, built with Vite and styled with Tailwind CSS 4. Pages are routed by React Router, one file per page in `src/pages/` ([generouted](https://github.com/oedotme/generouted)). The server side runs on DeepSpace: server actions, a background job, realtime records and file storage. Claude writes the stories, Gemini draws the pictures and ElevenLabs records the voice, all through DeepSpace integrations.
+
 ---
 
 ## What a reader gets
@@ -64,11 +66,14 @@ flowchart LR
 | 4×4 picture grid at 2K (`gemini-3.1-flash-image-preview`) | ~$0.67–0.72 |
 | A recorded word | ~$0.002 |
 
+Google has since retired `gemini-3.1-flash-image-preview`. Stories now use `gemini-nano-banana-3` (`PICTURE_MODEL` in `src/jobs.ts`), whose cost hasn't been measured yet.
+
 - **One grid image per story, not one image per page.** It costs about the same as a single picture and keeps the characters identical from panel to panel. The reader **finds the panels in the image** (`src/story/panels.ts`) rather than cutting fixed tiles, because the model draws uneven margins and thin frames. Tested on real sheets, including darkened corners and narrow margins.
 - **2K pictures, paid for by readers.** 1K panels looked soft on half a page, and the 1K model lost track of panel order on 16-panel grids. 2K fixed both at ~10× the price. So `OWNER_PAYS = false`: every story asks the reader to use their **own** DeepSpace credits (about 75 per story), and nothing is spent until they agree. Setting `OWNER_PAYS = true` restores owner-paid stories with daily caps and an automatic switch to reader-paid when the owner's credits run out.
 - **Shared picture library.** A whole grid image is reused (partial reuse saves nothing, since one grid costs the same for 1 panel or 16). When a new story has the same tree size and exactly the same interest chips as a saved sheet the reader hasn't seen, Claude writes a **new** story to fit those pictures, and no image is generated. Mysteries and adventures keep separate sheets. Stories with a typed idea are never shared, because a typed idea can be personal ("my cat Pepper").
 - **Shared word cache.** A tapped word is recorded once, ever, then served to every reader for free.
 - **Claude Haiku 4.5.** Sonnet was ~60% of an early story's cost. Haiku 5.5 reasons before answering and once spent its whole token budget thinking on a grade 3 story without writing anything (the proxy ignores `thinking: disabled`); Haiku 4.5 doesn't reason unless asked (measured: 0 reasoning tokens, 41s for a full grade 3 tree). Strict validation plus one retry catches weaker drafts.
+- **Story parts are named by their path, not numbered.** The writer is asked for `start`, `1`, `1-1`, `1-2`, `2`, `2-1`, `2-2`, and the validator places each part by its name. With numbers, the model drafted one branch to its end before the next and lost count: grade 2–3 stories came back with 6 parts, or with a choice inside an ending. On the request that failed, 1 of 4 drafts was correct before the change and 6 of 6 after.
 - **Voice: tap-to-hear, not whole-book narration.** Narrating every page of every story would cost more than writing it. A tapped word is recorded once and cached. The voice uses ElevenLabs' **English-only** model: the multilingual one guessed the language of a lone word, and a recording of "Sage" was transcribed by Whisper as Arabic text; with the English model it came back as "Sage."
 - **Redraws instead of re-rolls.** The owner can redraw a story's pictures at 2K (~70 credits), telling the illustrator how the characters look and "what would you like different?". The words never change.
 
@@ -88,7 +93,7 @@ flowchart LR
 ```
 src/
   story/        catalog.ts   reading levels, interests, types, limits, OWNER_PAYS
-                tree.ts      the story tree: paths, panels, the quiz for a path
+                tree.ts      the story tree: part names, paths, panels, the quiz for a path
                 prompts.ts   prompts + strict validation of model output
                 panels.ts    finding panels in a grid image (pure, unit tested)
                 voice.ts     Hope's ElevenLabs voice settings
@@ -97,8 +102,12 @@ src/
   jobs.ts       the generation pipeline (shared by the job and writeMyStory)
   schemas/      stories, quiz_attempts, word_clips, usage, picture_library
   components/story/  Book (spreads, choices, page text), Panel, Quiz, Reader
+  components/art/    NightFlight: the painted moon-flight scene on the front page
   pages/        /, /demo, /home (bookshelf), /new (picker), /story/:id
+public/art/              the painted backgrounds, character cutouts and topic icons
 scripts/export-demo.mjs   turns a generated story into the static /demo sample
+scripts/paint-backgrounds.py, paint-topics.py   paint the files in public/art/
+                          (Python with Pillow, NumPy and OpenCV)
 ```
 
 ## Running it
@@ -109,9 +118,11 @@ Requires Node 22.15+/24+, npm 11.6+, and a DeepSpace account.
 npm install
 npx deepspace auth login
 npx deepspace dev start          # http://localhost:5173
-npx vitest run                   # 48 unit tests
+npx vitest run                   # 51 unit tests
 npx deepspace deploy             # → https://<name>.app.space
 ```
+
+Merging or pushing on GitHub doesn't update the live site. `npx deepspace deploy` builds and ships the local folder as it is, so deploy from an up-to-date `main` with nothing uncommitted.
 
 > **Windows:** use an uppercase drive path (`C:\...`) for tests. With a lowercase `c:\...` working directory (Git Bash starts Node that way), Vitest loads twice and every test file fails. The same casing issue once made the production bundle include React Router twice and crash. `vite.config.ts` now normalizes the drive letter for builds.
 
