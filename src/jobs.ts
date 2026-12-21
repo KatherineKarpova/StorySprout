@@ -51,15 +51,22 @@ import {
 export const STORY_MODEL = 'claude-haiku-4-5'
 
 /**
- * Sheet settings per layout: 2K for every story. Measured: a 4×4 sheet at 2K
- * (gemini-3.1-flash-image-preview) costs ~$0.70, ~10× a 1K sheet (~$0.07),
+ * The one picture model, for new stories and for redraws. Google retires these:
+ * gemini-3.1-flash-image-preview stopped working and every story came out with
+ * no pictures. If that happens again, the server log names the replacement.
+ */
+export const PICTURE_MODEL = 'gemini-nano-banana-3'
+
+/**
+ * Sheet settings per layout: 2K for every story. Measured on the retired
+ * gemini-3.1-flash-image-preview, not yet on PICTURE_MODEL: a 4×4 sheet at 2K costs ~$0.70, ~10× a 1K sheet (~$0.07),
  * but 1K panels (~256px) looked soft on half a page and the 1K model lost
  * track of panel order on 16-panel grids; at 2K both were fixed. Readers pay
  * (OWNER_PAYS in catalog.ts), so the cost is shown to them before they agree.
  */
 const SHEETS: Record<Exclude<ImageLayout, ''>, { model: string; aspectRatio: string; imageSize?: string }> = {
-  grid3x2: { model: 'gemini-3.1-flash-image-preview', aspectRatio: '3:2', imageSize: '2K' },
-  grid4x4: { model: 'gemini-3.1-flash-image-preview', aspectRatio: '1:1', imageSize: '2K' },
+  grid3x2: { model: PICTURE_MODEL, aspectRatio: '3:2', imageSize: '2K' },
+  grid4x4: { model: PICTURE_MODEL, aspectRatio: '1:1', imageSize: '2K' },
 }
 
 const JOB_DEADLINE_MS = 8 * 60 * 1000

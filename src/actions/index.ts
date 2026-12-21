@@ -23,7 +23,7 @@ import {
   type StoryType,
 } from '../story/catalog'
 import { createActionTools } from '../server/action-routes'
-import { generateStory, ownerOutKey } from '../jobs'
+import { PICTURE_MODEL, generateStory, ownerOutKey } from '../jobs'
 import { decodeDataUrl, normalizeRequest, normalizeWord, panelGridPrompt, wordClipId } from '../story/prompts'
 import { VOICE_ID, VOICE_MODEL, recordSpeech } from '../story/voice'
 
@@ -350,7 +350,7 @@ export const actions: Record<string, ActionHandler<Env>> = {
     if (scenes.length < (layout === 'grid4x4' ? 16 : 6)) return { success: false, error: 'This story is missing picture descriptions.' }
 
     const r = await tools.integration<{ base64Images: string[] }>('gemini/generate-image', {
-      model: 'gemini-3.1-flash-image-preview',
+      model: PICTURE_MODEL,
       imageSize: '2K',
       aspectRatio: layout === 'grid4x4' ? '1:1' : '3:2',
       prompt: panelGridPrompt(characters, scenes, layout, changes),
