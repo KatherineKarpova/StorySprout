@@ -17,6 +17,41 @@ export const isEnding = (node: number, nodeCount: number) => 2 * node + 1 >= nod
 
 export const panelFor = (node: number, page: 0 | 1) => 2 * node + page
 
+/**
+ * A node's name for the writer: the choices that lead to it ("start", "1",
+ * "1-2", ...). The writer drafts one branch to its end before starting the
+ * next, so asking for heap order made its numbering drift: grade 2-3 trees
+ * came back with 6 nodes, or with an ending where a choice belonged. A path
+ * name says where a part goes, whatever order it is written in.
+ */
+export function nodeLabel(node: number): string {
+  const steps: number[] = []
+  for (let i = node; i > 0; i = Math.floor((i - 1) / 2)) steps.unshift(i % 2 === 1 ? 1 : 2)
+  return steps.length ? steps.join('-') : 'start'
+}
+
+/** The node a writer's label names, or -1 if it names none in this tree. */
+export function nodeForLabel(label: unknown, nodeCount: number): number {
+  if (typeof label !== 'string') return -1
+  const name = label.trim().toLowerCase().replace(/^part\s*/, '').replace(/^"|"$/g, '')
+  if (name === 'start') return 0
+  if (!/^[12](-[12])*$/.test(name)) return -1
+  let node = 0
+  for (const step of name.split('-')) {
+    if (isEnding(node, nodeCount)) return -1
+    node = childrenOf(node)[Number(step) - 1]
+  }
+  return node
+}
+
+/** Every node in reading order: each branch to its end before the next. */
+export function nodesDepthFirst(nodeCount: number, node = 0): number[] {
+  if (node >= nodeCount) return []
+  if (isEnding(node, nodeCount)) return [node]
+  const [a, b] = childrenOf(node)
+  return [node, ...nodesDepthFirst(nodeCount, a), ...nodesDepthFirst(nodeCount, b)]
+}
+
 export function layoutForGrade(grade: number): Exclude<ImageLayout, ''> {
   return grade === 1 ? 'grid3x2' : 'grid4x4'
 }

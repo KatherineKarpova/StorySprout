@@ -13,7 +13,17 @@ import {
 } from './prompts'
 import { MAX_CAST_DESCRIPTION } from './catalog'
 import { coverBox, detectPanels, evenPanels } from './panels'
-import { childrenOf, effectiveLayout, isEnding, pathFor, questionsForNode, quizFor } from './tree'
+import {
+  childrenOf,
+  effectiveLayout,
+  isEnding,
+  nodeForLabel,
+  nodeLabel,
+  nodesDepthFirst,
+  pathFor,
+  questionsForNode,
+  quizFor,
+} from './tree'
 import { replyText } from '../jobs'
 
 const q3 = (prompt: string, skill = 'recall') => ({ skill, prompt, choices: ['a', 'b', 'c'], answerIndex: 1, explanation: 'x' })
@@ -159,6 +169,15 @@ describe('tree', () => {
     expect([0, 1, 2].map((i) => isEnding(i, 3))).toEqual([false, true, true])
     expect([2, 3, 6].map((i) => isEnding(i, 7))).toEqual([false, true, true])
   })
+  it('names each node by the choices that lead to it, and reads the names back', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(nodeLabel)).toEqual(['start', '1', '2', '1-1', '1-2', '2-1', '2-2'])
+    for (const n of [3, 7]) for (let i = 0; i < n; i++) expect(nodeForLabel(nodeLabel(i), n)).toBe(i)
+    expect(nodeForLabel(' Part "2-1" ', 7)).toBe(5)
+    expect(['1-1', '3', 'end', '', 7].map((l) => nodeForLabel(l, 3))).toEqual([-1, -1, -1, -1, -1])
+    expect(nodeForLabel('1-1-1', 7)).toBe(-1)
+    expect(nodesDepthFirst(7)).toEqual([0, 1, 3, 4, 2, 5, 6])
+    expect(nodesDepthFirst(3)).toEqual([0, 1, 2])
+  })
   it('works out a lost picture layout from the grade (repair for a failed save)', () => {
     const nodes = parseStory(rawTree(7), 3).nodes
     expect(effectiveLayout({ imageLayout: '', imagePaths: ['/x.png'], nodes, grade: 3 })).toBe('grid4x4')
@@ -230,6 +249,22 @@ describe('parseStory', () => {
     ;(raw.nodes[1] as Record<string, unknown>).choice = { prompt: 'x', options: ['a', 'b'] }
     expect(parseStory(raw, 1).nodes[1].choice).toBeUndefined()
   })
+  it('places named parts by their names, whatever order they come in', () => {
+    const raw = rawTree(7)
+    const named = raw.nodes.map((n, i) => ({ part: nodeLabel(i), ...n }))
+    const d = parseStory({ ...raw, nodes: nodesDepthFirst(7).map((i) => named[i]) }, 2)
+    expect(d.nodes.map((n) => n.pages[0].text)).toEqual(raw.nodes.map((n) => n.pages[0].text))
+    expect(d.panels.slice(0, 14).map((p) => p.scene)).toEqual(raw.nodes.flatMap((n) => n.pages.map((pg) => pg.scene)))
+    expect(d.nodes.map((n) => !!n.choice)).toEqual([true, true, true, false, false, false, false])
+  })
+  it('names the missing part, so the retry knows what to add', () => {
+    const raw = rawTree(7)
+    const named = raw.nodes.map((n, i) => ({ part: nodeLabel(i), ...n }))
+    const sixParts = { ...raw, nodes: named.filter((_, i) => i !== 5) }
+    expect(() => parseStory(sixParts, 2)).toThrow('but part "2-1" is missing')
+    const twice = { ...raw, nodes: [...named.slice(0, 6), { ...named[0] }] }
+    expect(() => parseStory(twice, 2)).toThrow('"2-2" is missing')
+  })
   it('rejects a tree that the reader could not follow', () => {
     const short = rawTree(7)
     short.nodes.pop()
@@ -286,11 +321,17 @@ describe('buildUserPrompt', () => {
   const req = { grade: 2 as const, storyType: 'adventure' as const, interests: ['space'], custom: [], cast: [] }
   it('spells out the tree, the page length, and the comprehension questions per node', () => {
     const prompt = buildUserPrompt(req)
-    expect(prompt).toContain('tree of 7 nodes')
-    expect(prompt).toContain('node 2: what happens after option 2 of node 0')
-    expect(prompt).toContain('node 6: what happens after option 2 of node 2; an ENDING')
+    expect(prompt).toContain('tree of 7 parts')
+    expect(prompt).toContain('part "2": what happens after option 2 of part "start"')
+    expect(prompt).toContain('part "2-2": what happens after option 2 of part "2"; an ENDING')
+    expect(prompt).toContain('one per part: start, 1, 1-1, 1-2, 2, 2-1, 2-2')
+    expect(prompt).toContain('"part": "start"')
+    expect(prompt).toContain('"choice" only on parts that end with a choice (start, 1, 2), never on endings (1-1, 1-2, 2-1, 2-2)')
+    // Listed branch by branch, the order the writer drafts in.
+    expect(prompt.indexOf('part "1-2":')).toBeLessThan(prompt.indexOf('part "2":'))
+    expect(prompt).not.toMatch(/\bnode \d/)
     expect(prompt).toContain('28-40 words')
-    expect(prompt).toContain('node 0 has 1, every other node has 2')
+    expect(prompt).toContain('part "start" has 1, every other part has 2')
     expect(prompt).toContain('"skill"')
     expect(prompt).toContain('Story type: ADVENTURE')
     expect(prompt).not.toMatch(/phonics/i)
@@ -306,7 +347,7 @@ describe('buildUserPrompt', () => {
     expect(prompt).toContain('investigate next?')
   })
   it('gives grade 1 three questions at the beginning and two at each ending', () => {
-    expect(buildUserPrompt({ ...req, grade: 1 })).toContain('node 0 has 3, every other node has 2')
+    expect(buildUserPrompt({ ...req, grade: 1 })).toContain('part "start" has 3, every other part has 2')
   })
   it('puts critical thinking and the harmless-mystery rule in the system prompt', () => {
     expect(SYSTEM_PROMPT).toContain('critical thinking and problem solving')
@@ -318,7 +359,8 @@ describe('buildUserPrompt', () => {
     const existing = { characters: 'Mia has red curls.', panels: Array.from({ length: 16 }, (_, i) => ({ scene: `pic ${i}`, alt: '' })) }
     const prompt = buildUserPrompt(req, existing)
     expect(prompt).toContain('ALREADY EXIST')
-    expect(prompt).toContain('node 6 page 2: pic 13')
+    expect(prompt).toContain('part "2-2" page 2: pic 13')
+    expect(prompt).toContain('part "1-1" page 1: pic 6')
   })
 })
 

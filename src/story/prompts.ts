@@ -26,7 +26,16 @@ import {
   MAX_CAST_NAME,
   type CastMember,
 } from './catalog'
-import { childrenOf, isEnding, layoutForGrade, panelCount, questionsForNode } from './tree'
+import {
+  childrenOf,
+  isEnding,
+  layoutForGrade,
+  nodeForLabel,
+  nodeLabel,
+  nodesDepthFirst,
+  panelCount,
+  questionsForNode,
+} from './tree'
 
 export interface StoryRequest {
   grade: Grade
@@ -148,18 +157,49 @@ Hard rules:
 - Use words the reading level allows. Every question must be answerable from the part of the story it is about: a recall answer is stated there, and a thinking answer is clearly supported by what it says or shows.
 - Answer with a single JSON object and nothing else: no markdown fences, no commentary.`
 
-/** How the nodes connect, spelled out for the writer. */
+/** The parts, in the order the writer is asked for them (each branch to its end). */
 function treeOutline(nodeCount: number): string {
-  const lines: string[] = []
-  for (let i = 0; i < nodeCount; i++) {
-    const from =
-      i === 0 ? 'the beginning' : `what happens after option ${((i - 1) % 2) + 1} of node ${Math.floor((i - 1) / 2)}`
-    const kind = isEnding(i, nodeCount)
-      ? 'an ENDING: it finishes the story, no choice'
-      : `ends with a choice; option 1 leads to node ${childrenOf(i)[0]}, option 2 to node ${childrenOf(i)[1]}`
-    lines.push(`- node ${i}: ${from}; ${kind}.`)
+  return nodesDepthFirst(nodeCount)
+    .map((i) => {
+      const from =
+        i === 0
+          ? 'the beginning'
+          : `what happens after option ${((i - 1) % 2) + 1} of part "${nodeLabel(Math.floor((i - 1) / 2))}"`
+      const [a, b] = childrenOf(i)
+      const kind = isEnding(i, nodeCount)
+        ? 'an ENDING: it finishes the story, no choice'
+        : `ends with a choice; option 1 leads to part "${nodeLabel(a)}", option 2 to part "${nodeLabel(b)}"`
+      return `- part "${nodeLabel(i)}": ${from}; ${kind}.`
+    })
+    .join('\n')
+}
+
+/** "start", "1", "1-1", ... in the order the writer is asked for them. */
+const partNames = (nodeCount: number) => nodesDepthFirst(nodeCount).map(nodeLabel)
+
+/**
+ * The writer's parts in node order. Parts are placed by their "part" name,
+ * so the order they were written in does not matter; a reply without names
+ * (older drafts, tests) is read in array order as before.
+ */
+function nodesInOrder(list: unknown[], nodeCount: number): unknown[] {
+  const named = list.some((n) => typeof (n as { part?: unknown } | null)?.part === 'string')
+  if (!named) {
+    if (list.length < nodeCount) throw new Error(`Story needs ${nodeCount} parts, got ${list.length}.`)
+    return list.slice(0, nodeCount)
   }
-  return lines.join('\n')
+  const slots: unknown[] = Array(nodeCount).fill(undefined)
+  for (const n of list) {
+    const i = nodeForLabel((n as { part?: unknown } | null)?.part, nodeCount)
+    if (i >= 0 && slots[i] === undefined) slots[i] = n
+  }
+  const missing = slots.flatMap((n, i) => (n === undefined ? [`"${nodeLabel(i)}"`] : []))
+  if (missing.length) {
+    throw new Error(
+      `Story needs ${nodeCount} parts (${partNames(nodeCount).join(', ')}), but part${missing.length > 1 ? 's' : ''} ${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} missing.`,
+    )
+  }
+  return slots
 }
 
 export function buildUserPrompt(req: StoryRequest, existing?: ExistingPictures): string {
@@ -171,12 +211,17 @@ export function buildUserPrompt(req: StoryRequest, existing?: ExistingPictures):
     ...req.custom.map((c) => `"${c}" (the child's own idea)`),
   ]
   const big = nodeCount === 7
+  const order = nodesDepthFirst(nodeCount)
+  const choiceParts = order.filter((i) => !isEnding(i, nodeCount)).map(nodeLabel).join(', ')
+  const endingParts = order.filter((i) => isEnding(i, nodeCount)).map(nodeLabel).join(', ')
 
   const pictures = existing
     ? `The pictures for this book ALREADY EXIST. Do not describe new pictures; write the story to fit them exactly.
 The characters must be exactly these: ${existing.characters}
-Picture for each page (node N page P):
-${Array.from({ length: nodeCount * 2 }, (_, k) => `- node ${Math.floor(k / 2)} page ${(k % 2) + 1}: ${existing.panels[k]?.scene ?? ''}`).join('\n')}
+Picture for each page (part, then page):
+${nodesDepthFirst(nodeCount)
+  .flatMap((i) => [0, 1].map((j) => `- part "${nodeLabel(i)}" page ${j + 1}: ${existing.panels[2 * i + j]?.scene ?? ''}`))
+  .join('\n')}
 Each page's text must tell exactly what its picture shows. Omit "scene" and "alt" from pages${big ? ', and omit "coverScene" and "endScene"' : ''}.`
     : `Every page has a "scene": one picture showing exactly what that page's text says, with the characters it involves.${
         big
@@ -188,9 +233,9 @@ Each page's text must tell exactly what its picture shows. Omit "scene" and "alt
   const storyType = mystery
     ? `Story type: MYSTERY. Weave these into one mystery with a child or friendly creature as the detective hero. It works like a clue-finding game:
 - Before writing, decide the mystery: one question (for example "Who ran over the gold trophy?"), exactly 3 possible answers (suspects or explanations) that all appear in the story, and the one true answer. The true answer is the same on every path through the story.
-- Node 0 shows what happened, asks the mystery question, and introduces all 3 possible answers.
+- Part "start" shows what happened, asks the mystery question, and introduces all 3 possible answers.
 - Every choice is an investigation move: a place to search for clues (for example "Search the underwater cave" or "Look under the racecar") or a character to question (for example "Ask Rob, the last one to drive the racecar"). The choice prompt asks what to investigate next.
-- Every node gives at least one clear clue, and the hero notices it and thinks out loud about what it means. On every path, the clues put together point to the true answer and rule out the other two. ${
+- Every part gives at least one clear clue, and the hero notices it and thinks out loud about what it means. On every path, the clues put together point to the true answer and rule out the other two. ${
         req.grade === 1
           ? 'Keep clues simple and easy to see: a footprint, a color, a sound, something someone says.'
           : req.grade === 3
@@ -216,13 +261,14 @@ Other characters may appear, but these are the main ones, and the "characters" f
       : ''
   }
 
-The story is a tree of ${nodeCount} nodes. Every node is exactly 2 book pages. Each page shows a picture on its top half and ${minW}-${maxW} words of story on its bottom half, so keep every page inside that range.
+The story is a tree of ${nodeCount} parts, each named by the choices that lead to it. Every part is exactly 2 book pages. Each page shows a picture on its top half and ${minW}-${maxW} words of story on its bottom half, so keep every page inside that range.
 ${treeOutline(nodeCount)}
+Write all ${nodeCount} parts, in the order listed, and give each one its "part" name.
 Every path from the beginning to an ending reads as one complete story with a beginning, ${big ? 'a middle, ' : ''}and ${mystery ? 'an ending where the case is ready to solve' : 'a satisfying ending'}. The two options of a choice are both good ideas a child would want to try, each under 9 words, and they lead to clearly different events.
 
-Questions: every node has comprehension questions about what happens in THAT node (node 0 has ${questionsForNode(0, nodeCount)}, every other node has ${questionsForNode(1, nodeCount)}). Tag each with its "skill". At least half of each node's questions make the child think, not just find a fact:
-- "recall": a fact the node states (who, what, where).
-- "inference": something the node shows but does not say outright (how a character feels and how we can tell, what a clue means, why someone said something).
+Questions: every part has comprehension questions about what happens in THAT part (part "start" has ${questionsForNode(0, nodeCount)}, every other part has ${questionsForNode(1, nodeCount)}). Tag each with its "skill". At least half of each part's questions make the child think, not just find a fact:
+- "recall": a fact the part states (who, what, where).
+- "inference": something the part shows but does not say outright (how a character feels and how we can tell, what a clue means, why someone said something).
 - "cause": why something happened, or what a choice or action led to.
 - "problem": how the problem was or could be solved, which idea would work best and why, or what the hero should check next.
 Exactly 3 short choices per question; the wrong choices are believable but clearly wrong from the story; vary which choice is correct.${
@@ -231,7 +277,7 @@ Exactly 3 short choices per question; the wrong choices are believable but clear
 
 ${pictures}
 
-Return JSON with exactly this shape (the "nodes" array has ${nodeCount} entries, in node order):
+Return JSON with exactly this shape (the "nodes" array has ${nodeCount} entries, one per part: ${partNames(nodeCount).join(', ')}):
 {
   "title": "short title, under 8 words",
   "characters": "one sentence fixing exactly how each main character looks (hair, skin, clothes, colors, size) so an illustrator draws them the same in every picture",${big && !existing ? '\n  "coverScene": "...",\n  "endScene": "...",' : ''}${
@@ -241,19 +287,20 @@ Return JSON with exactly this shape (the "nodes" array has ${nodeCount} entries,
   }
   "nodes": [
     {
+      "part": "start",
       "pages": [
         { "text": "${minW}-${maxW} words"${existing ? '' : ', "scene": "the picture for this page", "alt": "one sentence describing the picture for a screen reader"'} },
         { "text": "${minW}-${maxW} words"${existing ? '' : ', "scene": "...", "alt": "..."'} }
       ],
       "choice": { "prompt": "${mystery ? 'What should <hero> investigate next?' : 'What should <hero> do next?'}", "options": ["first idea", "second idea"] },
       "comprehension": [
-        { "skill": "recall | inference | cause | problem", "prompt": "a question about THIS node", "choices": ["a", "b", "c"], "answerIndex": 1, "explanation": "one sentence pointing to what this node says or shows" }
+        { "skill": "recall | inference | cause | problem", "prompt": "a question about THIS part", "choices": ["a", "b", "c"], "answerIndex": 1, "explanation": "one sentence pointing to what this part says or shows" }
       ]
     }
   ]
 }
 
-Rules for the JSON: "choice" only on nodes that end with a choice, never on endings; node 0 has ${questionsForNode(0, nodeCount)} comprehension question${questionsForNode(0, nodeCount) === 1 ? '' : 's'} and every other node has ${questionsForNode(1, nodeCount)}; "skill" is exactly one of recall, inference, cause, problem; exactly 3 choices per question${
+Rules for the JSON: every part appears exactly once, with its "part" name; "choice" only on parts that end with a choice (${choiceParts}), never on endings (${endingParts}); part "start" has ${questionsForNode(0, nodeCount)} comprehension question${questionsForNode(0, nodeCount) === 1 ? '' : 's'} and every other part has ${questionsForNode(1, nodeCount)}; "skill" is exactly one of recall, inference, cause, problem; exactly 3 choices per question${
     mystery ? '; "mystery" has exactly 3 choices and its true answer is the same one every path\'s clues point to' : ''
   }.`
 }
@@ -345,14 +392,13 @@ export function parseStory(
   if (!title) throw new Error('Story has no title.')
   const nodeCount = nodeCountFor(grade)
   const layout = layoutForGrade(grade)
-  const rawNodes = Array.isArray(o.nodes) ? o.nodes.slice(0, nodeCount) : []
-  if (rawNodes.length < nodeCount) throw new Error(`Story needs ${nodeCount} parts, got ${rawNodes.length}.`)
+  const rawNodes = nodesInOrder(Array.isArray(o.nodes) ? o.nodes : [], nodeCount)
   const mystery = storyType === 'mystery' ? parseMystery(o.mystery) : undefined
 
   const scenes: PanelScene[] = []
   const nodes: StoryNode[] = rawNodes.map((item, i) => {
     const n = (item ?? {}) as Record<string, unknown>
-    const where = `Part ${i + 1}`
+    const where = `Part "${nodeLabel(i)}"`
     const rawPages = Array.isArray(n.pages) ? n.pages.slice(0, 2) : []
     if (rawPages.length < 2) throw new Error(`${where} needs 2 pages.`)
     const pages = rawPages.map((pg, j) => {
